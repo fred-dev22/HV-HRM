@@ -80,6 +80,7 @@ interface BackendEmployee {
   UserId: string | null
   Status: string
   IsExpatriate: boolean
+  IsCadre?: boolean
   DirectValidatorId: string | null
   ValidatorInterimId?: string | null
   // Droits de validation effectivement accordes au compte (voir type Employee
@@ -123,6 +124,7 @@ function mapEmployee(raw: BackendEmployee, paletteIndex: number): Employee {
     hasAccount:   raw.UserId != null,
     userId:       raw.UserId ?? undefined,
     isExpatriate: raw.IsExpatriate,
+    isCadre:      raw.IsCadre ?? false,
     directValidatorId: raw.DirectValidatorId ?? undefined,
     validatorInterimId: raw.ValidatorInterimId ?? undefined,
     validatorPermissions: raw.ValidatorPermissions ?? [],
@@ -207,6 +209,7 @@ function toBackendPayload(payload: Partial<Employee>): Record<string, unknown> {
   if (payload.employeeCategoryId !== undefined) body.EmployeeCategoryId = payload.employeeCategoryId || null
   if (payload.status !== undefined) body.Status = STATUS_TO_BACKEND[payload.status]
   if (payload.isExpatriate !== undefined) body.IsExpatriate = payload.isExpatriate
+  if (payload.isCadre !== undefined) body.IsCadre = payload.isCadre
   // '' (sentinel "aucun validateur direct" côté formulaire) -> null, pour
   // permettre de repasser au pool par entité par défaut (voir PositionId
   // ci-dessus, même pattern de désassignation explicite).

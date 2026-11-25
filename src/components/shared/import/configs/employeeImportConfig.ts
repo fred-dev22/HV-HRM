@@ -104,6 +104,7 @@ export function buildEmployeeImportConfig(): ImportConfig {
       },
       { key: 'Status', csvHeader: 'Statut', label: 'Statut', required: true, type: 'select', sample: 'Actif', options: () => STATUS_OPTIONS },
       { key: 'IsExpatriate', csvHeader: 'Expatrié', label: 'Expatrié', required: false, type: 'boolean', sample: '' },
+      { key: 'IsCadre', csvHeader: 'Cadre', label: 'Cadre', required: false, type: 'boolean', sample: '' },
     ],
     extraColumns: [
       { key: 'createAccount', csvHeader: 'Créer un compte', label: 'Créer un compte', required: false, type: 'boolean', sample: '' },

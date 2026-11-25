@@ -298,6 +298,8 @@ export interface Employee {
   // décompté de son solde — pas un "expatrié". Voir utils/calendar.ts et
   // computeWorkingDays côté backend.
   isExpatriate: boolean
+  // Cadre : exclu du calcul des heures supplementaires et de l'export paie (module Temps).
+  isCadre?: boolean
   // Validateur direct (retour client, 08/09) : bascule le workflow de
   // validation de congé de cet employé sur UN validateur unique, à la place
   // du pool par entité — undefined/absent = comportement par défaut inchangé
