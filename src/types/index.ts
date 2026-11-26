@@ -300,6 +300,8 @@ export interface Employee {
   isExpatriate: boolean
   // Cadre : exclu du calcul des heures supplementaires et de l'export paie (module Temps).
   isCadre?: boolean
+  // Site de travail (module Temps) : minutes de trajet retirees de la presence d'un non-cadre.
+  timeSiteId?: string
   // Validateur direct (retour client, 08/09) : bascule le workflow de
   // validation de congé de cet employé sur UN validateur unique, à la place
   // du pool par entité — undefined/absent = comportement par défaut inchangé
