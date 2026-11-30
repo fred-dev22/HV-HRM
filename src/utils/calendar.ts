@@ -133,17 +133,37 @@ function chargedWorkingDays(
     }
     return count
   }
+  // Jours non travailles (hors feries) qui suivent `friday`, et jour de la reprise.
+  const weekendAfter = (friday: Date): { days: number; resume: Date } => {
+    let days = 0
+    const cursor = new Date(friday)
+    cursor.setDate(cursor.getDate() + 1)
+    while (!isWorkingDay(cursor, calendar)) {
+      if (!isHoliday(cursor, calendar).isHoliday) days++
+      cursor.setDate(cursor.getDate() + 1)
+    }
+    return { days, resume: cursor }
+  }
+  // Vrai quand le dernier jour travaille rencontre est pleinement absent et que le
+  // week-end qui le suit n'a pas encore ete compte.
+  let absenceRunning = false
   while (cur <= endDate) {
     if (isWorkingDay(cur, calendar)) {
       const fullyAbsent = isFullyAbsentDay(cur, startDate, startPeriod, endDate, endPeriod)
       count += fullyAbsent ? 1 : 0.5
+      absenceRunning = fullyAbsent
       if (!isExpatriate && cur.getDay() === 5 && fullyAbsent) {
-        const cursor = new Date(cur)
-        cursor.setDate(cursor.getDate() + 1)
-        while (!isWorkingDay(cursor, calendar)) {
-          if (!isHoliday(cursor, calendar).isHoliday) count++
-          cursor.setDate(cursor.getDate() + 1)
-        }
+        count += weekendAfter(cur).days
+        absenceRunning = false
+      }
+    } else if (!isExpatriate && absenceRunning && cur.getDay() === 5 && isWeeklyWorkDay(cur, calendar)) {
+      // Vendredi ferie qui coupe un conge (retour client du 30/11) : le week-end
+      // est compte comme apres un vendredi pris, si le conge se poursuit apres
+      // lui. Un conge qui s'arrete avant ne le compte pas.
+      const { days, resume } = weekendAfter(cur)
+      if (resume <= endDate) {
+        count += days
+        absenceRunning = false
       }
     }
     cur.setDate(cur.getDate() + 1)
@@ -222,7 +242,10 @@ export function calculateEndDate(
 
 // Nombre de jours ouvres demandes entre deux dates (demi-journees de bord
 // prises en compte, jamais le week-end "avale" — voir chargedWorkingDays
-// pour le total reellement decompte du solde). En decompte calendaire
+// pour le total reellement decompte du solde). Un jour ferie occupe sa place
+// dans ce nombre, comme dans calculateEndDate : les deux calculs doivent etre
+// l'inverse l'un de l'autre, sinon la date de fin saisie etait avancee des
+// qu'un ferie tombait dans la periode (retour du 30/11). En decompte calendaire
 // (countCalendarDays), tous les jours comptent : ce total et celui de
 // getChargedDaysBetween deviennent alors identiques (pas de notion de
 // week-end avale a part).
@@ -240,7 +263,7 @@ export function getWorkingDaysBetween(
   const sd      = parseLocal(startDate)
   const ed      = parseLocal(endDate)
   while (current <= end) {
-    if (countCalendarDays || isWorkingDay(current, calendar)) {
+    if (countCalendarDays || isWeeklyWorkDay(current, calendar)) {
       count += isFullyAbsentDay(current, sd, startPeriod, ed, endPeriod) ? 1 : 0.5
     }
     current.setDate(current.getDate() + 1)
