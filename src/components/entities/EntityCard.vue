@@ -269,8 +269,9 @@ async function deletePermanently() {
           </div>
         </FormSection>
 
-        <!-- Employés rattachés -->
-        <FormSection :title="`Employés rattachés (${unitEmployees.length})`">
+        <!-- Employés rattachés : masqués en circuit propre à chaque employé, où la liste des
+             employés (avec leurs validateurs) figure déjà dans « Pools de validation ». -->
+        <FormSection v-if="current.leaveApprovalMode !== 'DirectValidator'" :title="`Employés rattachés (${unitEmployees.length})`">
           <div v-if="unitEmployees.length" class="flex flex-col gap-1.5">
             <div v-for="emp in unitEmployees" :key="emp.id" class="flex items-center gap-2.5 px-2.5 py-2 bg-background rounded-md text-[13px]">
               <div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0" :style="{ background: emp.avatarBg, color: emp.avatarText }">{{ emp.initials }}</div>
