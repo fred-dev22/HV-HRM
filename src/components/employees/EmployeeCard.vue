@@ -170,7 +170,7 @@ function canValidateLeave(e: { validatorPermissions?: string[] }): boolean {
 }
 // Choix du validateur direct : EmployeePicker, le même choix d'employé partout dans l'application.
 // Les employés qui ne peuvent pas valider restent visibles mais grisés, avec le motif.
-const validatorItems = computed(() => store.employees.map(e => ({ id: e.id, label: e.name, code: e.code, sublabel: e.entityName, status: e.status })))
+const validatorItems = computed(() => store.validatorPickerItems())
 function validatorBlockedReason(id: string): string {
   const e = store.getById(id)
   if (!e) return ''
@@ -226,7 +226,7 @@ async function save() {
 // Noms de la chaine de validation (mode lecture) — recherches dans la liste
 // complete, pas dans props.employees qui peut etre filtre (voir plus haut).
 const validatorChainNames = computed(() =>
-  validatorChain.value.map(id => store.employees.find(e => e.id === id)?.name ?? store.getById(id)?.name ?? '—'))
+  validatorChain.value.map(id => store.validatorName(id)))
 const currentValidatorName = computed(() => (validatorChainNames.value.length > 0 ? validatorChainNames.value[0]! : null))
 
 const pageTitle = computed(() => (current.value ? `${current.value.code} · ${current.value.name}` : ''))

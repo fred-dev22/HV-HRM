@@ -418,22 +418,42 @@ export const useEmployeeStore = defineStore('employees', () => {
   }
 
   // Chaine de validation des conges portee par la fiche : les validateurs dans
-  // l'ordre, N+1 en premier (jusqu'a 4).
+  // l'ordre, N+1 en premier (jusqu'a 4). Les noms viennent du serveur.
+  const validatorNames = ref<Record<string, string>>({})
+  function rememberValidatorNames(names: Record<string, string>) {
+    validatorNames.value = { ...validatorNames.value, ...names }
+  }
   async function fetchValidatorChain(id: string): Promise<string[]> {
-    const { data } = await api.get<{ ValidatorIds: string[] }>(`/employees/${id}/validator-chain`)
+    const { data } = await api.get<{ ValidatorIds: string[]; Names: Record<string, string> }>(`/employees/${id}/validator-chain`)
+    rememberValidatorNames(data.Names)
     return data.ValidatorIds
   }
   // Chaines de toute une entite en une requete : { idEmploye: [N+1, N+2...] }.
   async function fetchValidatorChains(entityId?: string): Promise<Record<string, string[]>> {
-    const { data } = await api.get<Record<string, string[]>>('/employees/validator-chains', { params: entityId ? { entity: entityId } : {} })
-    return data
+    const { data } = await api.get<{ chains: Record<string, string[]>; names: Record<string, string> }>('/employees/validator-chains', { params: entityId ? { entity: entityId } : {} })
+    rememberValidatorNames(data.names)
+    return data.chains
   }
   async function saveValidatorChain(id: string, validatorIds: string[]): Promise<string[]> {
-    const { data } = await api.put<{ ValidatorIds: string[] }>(`/employees/${id}/validator-chain`, { ValidatorIds: validatorIds })
+    const { data } = await api.put<{ ValidatorIds: string[]; Names: Record<string, string> }>(`/employees/${id}/validator-chain`, { ValidatorIds: validatorIds })
+    rememberValidatorNames(data.Names)
     const idx = employees.value.findIndex(e => e.id === id)
     if (idx !== -1) employees.value[idx] = { ...employees.value[idx]!, directValidatorId: data.ValidatorIds[0] ?? undefined }
     refreshPage()
     return data.ValidatorIds
+  }
+  // Choix de validateurs : tous les employes, plus les validateurs connus du serveur qui n'y
+  // figurent pas, pour qu'une chaine existante s'affiche en entier. Le compte systeme n'est jamais
+  // renvoye par le serveur : il n'apparait nulle part.
+  function validatorPickerItems(): { id: string; label: string; code?: string; sublabel?: string; status?: string }[] {
+    const known = new Set(employees.value.map(e => e.id))
+    return [
+      ...employees.value.map(e => ({ id: e.id, label: e.name, code: e.code, sublabel: e.entityName, status: e.status })),
+      ...Object.entries(validatorNames.value).filter(([id]) => !known.has(id)).map(([id, name]) => ({ id, label: name, status: 'active' })),
+    ]
+  }
+  function validatorName(id: string): string {
+    return employees.value.find(e => e.id === id)?.name ?? validatorNames.value[id] ?? '—'
   }
 
   async function fetchPage(params: EmployeePageParams, opts: { silent?: boolean } = {}) {
@@ -597,6 +617,6 @@ export const useEmployeeStore = defineStore('employees', () => {
     employees, directory, team, collaborators, collaboratorLinks, collaboratorBalances, loading, error,
     pageItems, pageTotal, pageMeta, pageLoading, fetchPage, refreshPage, releasePage,
     allLoaded, activeEmployees, trialEmployees, validatorEmployees, fetchNextNumber,
-    getById, getByEntityId, fetchAll, fetchTeam, fetchCollaborators, fetchDirectory, fetchOne, fetchValidatorChain, fetchValidatorChains, saveValidatorChain, createEmployee, updateEmployee, deactivateEmployee, reactivateEmployee, deleteEmployeePermanently, markHasAccount, applyEffectivePermissions,
+    getById, getByEntityId, fetchAll, fetchTeam, fetchCollaborators, fetchDirectory, fetchOne, fetchValidatorChain, fetchValidatorChains, saveValidatorChain, validatorNames, validatorPickerItems, validatorName, createEmployee, updateEmployee, deactivateEmployee, reactivateEmployee, deleteEmployeePermanently, markHasAccount, applyEffectivePermissions,
   }
 })

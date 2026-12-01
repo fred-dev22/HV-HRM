@@ -113,7 +113,7 @@ function canValidateLeave(e: { validatorPermissions?: string[] }): boolean {
 }
 // Choix du validateur direct : EmployeePicker, le même choix d'employé partout dans l'application.
 // Les employés qui ne peuvent pas valider restent visibles mais grisés, avec le motif.
-const validatorItems = computed(() => store.employees.map(e => ({ id: e.id, label: e.name, code: e.code, sublabel: e.entityName, status: e.status })))
+const validatorItems = computed(() => store.validatorPickerItems())
 function validatorBlockedReason(id: string): string {
   const e = store.employees.find(x => x.id === id)
   if (!e) return ''
