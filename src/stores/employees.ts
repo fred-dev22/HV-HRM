@@ -417,6 +417,25 @@ export const useEmployeeStore = defineStore('employees', () => {
     }
   }
 
+  // Chaine de validation des conges portee par la fiche : les validateurs dans
+  // l'ordre, N+1 en premier (jusqu'a 4).
+  async function fetchValidatorChain(id: string): Promise<string[]> {
+    const { data } = await api.get<{ ValidatorIds: string[] }>(`/employees/${id}/validator-chain`)
+    return data.ValidatorIds
+  }
+  // Chaines de toute une entite en une requete : { idEmploye: [N+1, N+2...] }.
+  async function fetchValidatorChains(entityId?: string): Promise<Record<string, string[]>> {
+    const { data } = await api.get<Record<string, string[]>>('/employees/validator-chains', { params: entityId ? { entity: entityId } : {} })
+    return data
+  }
+  async function saveValidatorChain(id: string, validatorIds: string[]): Promise<string[]> {
+    const { data } = await api.put<{ ValidatorIds: string[] }>(`/employees/${id}/validator-chain`, { ValidatorIds: validatorIds })
+    const idx = employees.value.findIndex(e => e.id === id)
+    if (idx !== -1) employees.value[idx] = { ...employees.value[idx]!, directValidatorId: data.ValidatorIds[0] ?? undefined }
+    refreshPage()
+    return data.ValidatorIds
+  }
+
   async function fetchPage(params: EmployeePageParams, opts: { silent?: boolean } = {}) {
     lastPageParams = params
     const seq = ++pageSeq
@@ -578,6 +597,6 @@ export const useEmployeeStore = defineStore('employees', () => {
     employees, directory, team, collaborators, collaboratorLinks, collaboratorBalances, loading, error,
     pageItems, pageTotal, pageMeta, pageLoading, fetchPage, refreshPage, releasePage,
     allLoaded, activeEmployees, trialEmployees, validatorEmployees, fetchNextNumber,
-    getById, getByEntityId, fetchAll, fetchTeam, fetchCollaborators, fetchDirectory, fetchOne, createEmployee, updateEmployee, deactivateEmployee, reactivateEmployee, deleteEmployeePermanently, markHasAccount, applyEffectivePermissions,
+    getById, getByEntityId, fetchAll, fetchTeam, fetchCollaborators, fetchDirectory, fetchOne, fetchValidatorChain, fetchValidatorChains, saveValidatorChain, createEmployee, updateEmployee, deactivateEmployee, reactivateEmployee, deleteEmployeePermanently, markHasAccount, applyEffectivePermissions,
   }
 })

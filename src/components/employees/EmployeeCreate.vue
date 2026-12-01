@@ -18,7 +18,7 @@ import { usePositionStore } from '../../stores/positions'
 import { useEmployeeCategoryStore } from '../../stores/employeeCategories'
 import { useTimeSiteStore } from '../../stores/timeSites'
 import type { ContractType, EmployeeStatus, Gender, MaritalStatus, IdDocumentType } from '../../types'
-import EmployeePicker from '../ui/EmployeePicker.vue'
+import ValidatorChainEditor from './ValidatorChainEditor.vue'
 
 // Case "Cadre" proposee seulement si le module Temps de travail est actif.
 const timeModuleEnabled = computed(() => TIME_MODULE_ENABLED)
@@ -125,9 +125,12 @@ function validatorBlockedReason(id: string): string {
 // Vrai des que l'utilisateur choisit OU vide lui-meme le validateur : le defaut (responsable de
 // l'entite) ne doit jamais ecraser ce choix.
 const validatorTouched = ref(false)
-function onValidatorPick(id: string) {
+// Chaine de validation (N+1 a N+4) : le N+1 reste form.directValidatorId.
+const validatorChain = ref<string[]>([])
+function onChainChange(ids: string[]) {
   validatorTouched.value = true
-  form.directValidatorId = id
+  validatorChain.value = ids
+  form.directValidatorId = ids[0] ?? ''
 }
 
 store.fetchNextNumber().then(n => { form.employeeNumber = n }).catch(() => {})
@@ -168,8 +171,10 @@ watchEffect(() => {
   const head = headId ? store.employees.find(e => e.id === headId) : undefined
   if (head && !validatorBlockedReason(head.id)) {
     form.directValidatorId = head.id
+    validatorChain.value = [head.id]
   } else {
     form.directValidatorId = ''
+    validatorChain.value = []
   }
 })
 
@@ -197,7 +202,7 @@ function validate(): boolean {
 async function create() {
   if (!validate()) return
   try {
-    await store.createEmployee({
+    const created = await store.createEmployee({
       code: form.employeeNumber || undefined,
       firstName: form.firstName, lastName: form.lastName,
       jobTitle: form.positionTitle, positionId: form.positionId || undefined,
@@ -219,6 +224,10 @@ async function create() {
       // CreateUserAccountDialog.vue), jamais choisi à la création.
       hasAccount: false,
     })
+    // Niveaux N+2 a N+4 : ils ne peuvent etre poses qu'une fois l'employe cree.
+    if (showDirectValidatorSection.value && validatorChain.value.length > 1) {
+      await store.saveValidatorChain(created.id, validatorChain.value.filter(Boolean))
+    }
     emit('created'); emit('close')
   } catch {
     error.value = store.error ?? "La création a échoué. Veuillez réessayer."
@@ -403,12 +412,14 @@ async function create() {
                automatiquement, rien à configurer ici. -->
           <FormSection v-if="showDirectValidatorSection" title="Validation des congés">
             <p class="text-[11px] text-muted-foreground -mt-0.5 mb-3">
-              Cette entité utilise un validateur direct par employé. Sans validateur assigné ici, les demandes de congé de cet employé seront bloquées à la soumission.
+              Cette entité utilise une chaîne de validateurs par employé, jusqu'à quatre niveaux : la demande passe de l'un au suivant. Sans validateur assigné ici, les demandes de congé de cet employé seront bloquées à la soumission.
             </p>
-            <div :class="cls.field">
-              <label :class="cls.fieldLabel">Validateur</label>
-              <EmployeePicker :model-value="form.directValidatorId" :employees="validatorItems" :disabled-reason-of="validatorBlockedReason" placeholder="Code employé" modal-title="Sélectionner un validateur" @update:model-value="onValidatorPick" />
-            </div>
+            <ValidatorChainEditor
+              :model-value="validatorChain"
+              :employees="validatorItems"
+              :disabled-reason-of="validatorBlockedReason"
+              @update:model-value="onChainChange"
+            />
           </FormSection>
         </div>
       </div>
