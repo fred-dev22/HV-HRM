@@ -49,7 +49,7 @@ const changingLeaveMode = ref(false)
 async function setLeaveMode(mode: 'Pool' | 'DirectValidator') {
   if (!entity.value || entity.value.leaveApprovalMode === mode || changingLeaveMode.value) return
   const message = mode === 'DirectValidator'
-    ? "Basculer sur « Validateur direct par employé » ? Le pool de validation des congés configuré ci-dessous pour cette entité ne s'appliquera plus : chaque employé devra avoir son propre validateur assigné sur sa fiche (sinon ses demandes seront bloquées à la soumission)."
+    ? "Basculer sur « Validateurs en chaîne par employé » ? Le pool de validation des congés configuré ci-dessous pour cette entité ne s'appliquera plus : chaque employé devra avoir au moins un validateur (N+1) assigné, avec si besoin jusqu'à trois niveaux au-dessus (sinon ses demandes seront bloquées à la soumission)."
     : "Revenir au pool de validation par entité pour les congés ? Les validateurs directs déjà assignés aux employés de cette entité resteront enregistrés sur leur fiche mais ne seront plus utilisés tant que ce mode n'est pas réactivé."
   if (!(await confirmDialog(message, { danger: false }))) return
   changingLeaveMode.value = true
@@ -60,26 +60,34 @@ async function setLeaveMode(mode: 'Pool' | 'DirectValidator') {
   }
 }
 
-// Employés de cette entité, avec le nom de leur validateur direct actuel —
-// pour la vue informative en mode DirectValidator ci-dessous (l'édition
-// elle-même reste sur la fiche employé, pas dupliquée ici, voir échange du
-// 09/09 : "les deux mécanismes ne doivent pas s'afficher en même temps").
+// Chaine de validation de chaque employe de l'entite (N+1 a N+4), chargee en une requete
+// quand le mode est "Validateur direct". Sans entree : le N+1 connu de la fiche, ou rien.
+const chains = ref<Record<string, string[]>>({})
+async function loadChains() {
+  try {
+    chains.value = await empStore.fetchValidatorChains(props.entityId)
+  } catch {
+    chains.value = {}
+  }
+}
+function chainOf(e: { id: string; directValidatorId?: string }): string[] {
+  return chains.value[e.id] ?? (e.directValidatorId ? [e.directValidatorId] : [])
+}
+
+// Employés de cette entité avec leur chaîne de validateurs (noms, dans l'ordre).
 const entityEmployeesWithValidator = computed(() =>
   empStore.employees
     .filter(e => e.entityId === props.entityId)
-    .map(e => ({
-      ...e,
-      validatorName: e.directValidatorId ? (empStore.getById(e.directValidatorId)?.name ?? '-') : null,
-    })),
+    .map(e => ({ ...e, chain: chainOf(e) })),
 )
 
-// Validateurs directs des employés de cette entité (une ligne par personne) et leur intérimaire.
-// L'intérimaire appartient au validateur (Employee.validatorInterimId) : il reçoit les demandes
-// en même temps que lui, à tout moment, pour tous les employés qu'il valide.
+// Validateurs (a tous les niveaux) des employés de cette entité, une ligne par personne, et leur
+// intérimaire. L'intérimaire appartient au validateur (Employee.validatorInterimId) : il reçoit les
+// demandes en même temps que lui, à tout moment, pour tous les employés qu'il valide.
 const directValidators = computed(() => {
   const counts = new Map<string, number>()
-  for (const e of empStore.employees) {
-    if (e.entityId === props.entityId && e.directValidatorId) counts.set(e.directValidatorId, (counts.get(e.directValidatorId) ?? 0) + 1)
+  for (const e of entityEmployeesWithValidator.value) {
+    for (const id of e.chain) counts.set(id, (counts.get(id) ?? 0) + 1)
   }
   return [...counts].map(([id, count]) => {
     const v = empStore.getById(id)
@@ -98,11 +106,16 @@ function validatorOptionsFor(currentValidatorId: string | undefined) {
   const current = currentValidatorId ? empStore.getById(currentValidatorId) : undefined
   return current && !ok.some(e => e.id === current.id) ? [current, ...ok] : ok
 }
-async function setEmployeeValidator(employeeId: string, validatorId: string) {
+// Change un niveau de la chaîne d'un employé. Choisir « Aucun » retire ce niveau et ceux au-dessus
+// (la chaîne ne peut pas avoir de trou). Le serveur remplace toute la chaîne et vérifie chaque validateur.
+async function setChainLevel(employeeId: string, level: number, validatorId: string) {
+  const current = chains.value[employeeId] ?? []
+  const next = validatorId ? [...current.slice(0, level), validatorId, ...current.slice(level + 1)] : current.slice(0, level)
   try {
-    await empStore.updateEmployee(employeeId, { directValidatorId: validatorId })
+    chains.value = { ...chains.value, [employeeId]: await empStore.saveValidatorChain(employeeId, next) }
   } catch {
     // le store affiche le message d'erreur (toast)
+    await loadChains()
   }
 }
 async function setValidatorInterim(validatorId: string, interimId: string) {
@@ -164,6 +177,8 @@ async function pickValidator(level: 1 | 2 | 3 | 4, employeeId: string) {
 function load() { store.fetchByUnit(props.entityId) }
 onMounted(load)
 watch(() => props.entityId, load)
+// Chaînes de validateurs : seulement utiles (et chargées) en mode « Validateur direct ».
+watch([() => props.entityId, isLeaveDirectValidatorMode], ([, direct]) => { if (direct) loadChains() }, { immediate: true })
 
 const OBJECT_TYPES: { key: ApprovalObjectType; label: string }[] = [
   { key: 'Leave', label: 'Congés' },
@@ -328,7 +343,7 @@ function employeeLabel(id?: string): string {
         </label>
         <label class="flex items-center gap-1.5 text-[13px] text-foreground cursor-pointer">
           <input type="radio" value="DirectValidator" :checked="isLeaveDirectValidatorMode" :disabled="changingLeaveMode" @change="setLeaveMode('DirectValidator')" />
-          Validateur direct par employé
+          Validateurs en chaîne par employé
         </label>
       </div>
     </div>
@@ -341,7 +356,7 @@ function employeeLabel(id?: string): string {
          sans perte : rien n'est jamais effacé, voir toggleLinked/linked. -->
     <template v-if="isLeaveDirectValidatorMode">
       <p class="text-xs text-muted-foreground -mt-1">
-        Chaque employé de cette entité a son propre validateur, assigné sur sa fiche. La configuration Missions et Notes de frais n'est pas accessible ici tant que ce mode est actif : repassez sur « Pool de l'entité » ci-dessus pour les configurer.
+        Chaque employé de cette entité a sa propre chaîne de validateurs (jusqu'à quatre niveaux), assignée ici ou sur sa fiche. La configuration Missions et Notes de frais n'est pas accessible ici tant que ce mode est actif : repassez sur « Pool de l'entité » ci-dessus pour les configurer.
       </p>
       <div class="flex flex-col gap-1.5">
         <div class="text-[13px] font-medium text-foreground">Validateurs de cette entité et leur intérimaire</div>
@@ -360,23 +375,26 @@ function employeeLabel(id?: string): string {
         <p v-if="directValidators.length > 0" class="text-[11px] text-muted-foreground">
           Chaque validateur a son propre intérimaire. Il voit les demandes en même temps que le validateur et peut les valider, avec la mention « en tant qu'intérimaire ». Il n'est prévenu par notification que si le validateur est en congé (jamais par email).
         </p>
-        <div class="text-[13px] font-medium text-foreground mt-2">Employés et leur validateur</div>
+        <div class="text-[13px] font-medium text-foreground mt-2">Employés et leur chaîne de validation</div>
         <div v-if="entityEmployeesWithValidator.length === 0" class="text-xs text-muted-foreground italic px-1">Aucun employé rattaché à cette entité.</div>
         <div
           v-for="e in entityEmployeesWithValidator" :key="e.id"
-          class="flex items-center gap-2.5 px-3 py-2 bg-background rounded-lg border border-border"
+          class="flex items-center gap-2.5 px-3 py-2 bg-background rounded-lg border border-border flex-wrap"
         >
           <span class="flex-1 min-w-[160px] text-[13px]">{{ e.name }} · {{ e.jobTitle || 'Employé' }}</span>
-          <span v-if="!e.directValidatorId" class="flex items-center gap-1 text-[11px] text-danger bg-danger-bg px-2 py-0.5 rounded-full">
+          <span v-if="e.chain.length === 0" class="flex items-center gap-1 text-[11px] text-danger bg-danger-bg px-2 py-0.5 rounded-full">
             <Info class="w-3 h-3" /> Aucun validateur : demandes bloquées
           </span>
-          <select :class="cls.fieldSelect" class="!w-auto min-w-[200px]" :value="e.directValidatorId ?? ''" @change="setEmployeeValidator(e.id, ($event.target as HTMLSelectElement).value)">
-            <option value="">-- Aucun validateur --</option>
-            <option v-for="c in validatorOptionsFor(e.directValidatorId)" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
+          <template v-for="level in Math.min(e.chain.length + 1, 4)" :key="level">
+            <label class="text-[11px] text-muted-foreground">N+{{ level }}</label>
+            <select :class="cls.fieldSelect" class="!w-auto min-w-[170px]" :value="e.chain[level - 1] ?? ''" @change="setChainLevel(e.id, level - 1, ($event.target as HTMLSelectElement).value)">
+              <option value="">{{ level === 1 ? '-- Aucun validateur --' : '-- Aucun --' }}</option>
+              <option v-for="c in validatorOptionsFor(e.chain[level - 1])" :key="c.id" :value="c.id">{{ c.name }}</option>
+            </select>
+          </template>
         </div>
         <p class="text-[11px] text-muted-foreground mt-1">
-          Assignez ou changez le validateur direct de chaque employé ici, ou depuis sa fiche (section « Validation des congés »). L'intérimaire se règle uniquement ici, validateur par validateur.
+          Chaque employé a sa propre chaîne de validateurs, jusqu'à quatre niveaux : la demande passe du N+1 au suivant, comme dans un pool. Réglez-la ici ou depuis sa fiche (section « Validation des congés »). L'intérimaire se règle uniquement ici, validateur par validateur.
         </p>
       </div>
     </template>

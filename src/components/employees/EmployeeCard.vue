@@ -5,7 +5,7 @@
  */
 import { ref, computed, watch } from 'vue'
 import { TIME_MODULE_ENABLED } from '../../config/features'
-import { ShieldCheck, KeyRound, UserX, RotateCcw, Trash2, UserRoundCog, Info } from 'lucide-vue-next'
+import { ShieldCheck, KeyRound, UserX, RotateCcw, Trash2, UserRoundCog } from 'lucide-vue-next'
 import CardModalShell from '../shared/CardModalShell.vue'
 import StatusPill from '../ui/StatusPill.vue'
 import UserAvatar from '../ui/UserAvatar.vue'
@@ -14,6 +14,7 @@ import EmployeePicker from '../ui/EmployeePicker.vue'
 import type { LookupFetchParams } from '../ui/table-lookup/TableLookupField.vue'
 import FormSection from '../ui/form-field/FormSection.vue'
 import CreateUserAccountDialog from './CreateUserAccountDialog.vue'
+import ValidatorChainEditor from './ValidatorChainEditor.vue'
 import ResetPasswordDialog from './ResetPasswordDialog.vue'
 import * as cls from '../../lib/formClasses'
 import { formatDate, todayIso } from '../../lib/date'
@@ -137,6 +138,28 @@ const relevantEntityId = computed(() => (isEditMode.value ? form.value.entityId 
 const relevantEntityLeaveMode = computed(() => relevantEntityId.value ? entityStore.getEntityById(relevantEntityId.value)?.leaveApprovalMode : undefined)
 const showDirectValidatorSection = computed(() => relevantEntityLeaveMode.value === 'DirectValidator')
 
+// Chaine de validation des conges de la fiche (N+1 a N+4) : chargee a l'ouverture,
+// seule source de verite en edition. directValidatorId du formulaire en suit le N+1.
+const validatorChain = ref<string[]>([])
+async function loadValidatorChain() {
+  const e = current.value
+  if (!e) { validatorChain.value = []; return }
+  try {
+    validatorChain.value = await store.fetchValidatorChain(e.id)
+  } catch {
+    // Pas le droit de lire la chaine : on garde au moins le N+1 connu de la fiche.
+    validatorChain.value = e.directValidatorId ? [e.directValidatorId] : []
+  }
+}
+function onChainChange(ids: string[]) {
+  validatorChain.value = ids
+  form.value.directValidatorId = ids[0] ?? ''
+}
+watch(() => [current.value?.id, showDirectValidatorSection.value] as const, ([id, shown]) => {
+  if (id && shown) loadValidatorChain()
+  else validatorChain.value = []
+}, { immediate: true })
+
 // Un employé n'est éligible comme validateur direct que si son compte est
 // actif ET porte RÉELLEMENT la permission CONGE_VALIDER (validatorPermissions,
 // calculé côté backend depuis les UserPermission effectives — voir findAll()).
@@ -177,7 +200,7 @@ function enterEdit() {
   saveError.value = ''
   isEditMode.value = true
 }
-function cancelEdit() { isEditMode.value = false; saveError.value = '' }
+function cancelEdit() { isEditMode.value = false; saveError.value = ''; if (showDirectValidatorSection.value) loadValidatorChain() }
 function onEntitySelect(item: Record<string, unknown>) {
   form.value.entityId = String(item.id); form.value.entityName = String(item.name); entityCode.value = String(item.code)
 }
@@ -195,19 +218,18 @@ async function save() {
   // (routeToApproval), la ou le message a du sens.
   try {
     await store.updateEmployee(current.value.id, { ...form.value, leaveRegime: form.value.leaveRegime || null, jobTitle: form.value.positionTitle, positionId: form.value.positionId || undefined })
+    if (showDirectValidatorSection.value) await store.saveValidatorChain(current.value.id, validatorChain.value.filter(Boolean))
     isEditMode.value = false
   } catch {
     saveError.value = store.error ?? "L'enregistrement a échoué. Veuillez réessayer."
   }
 }
 
-// Nom du validateur direct actuel (mode lecture) — recherché dans la liste
-// complète, pas dans props.employees qui peut être filtré (voir plus haut).
-const currentValidatorName = computed(() => {
-  const id = current.value?.directValidatorId
-  if (!id) return null
-  return store.employees.find(e => e.id === id)?.name ?? store.getById(id)?.name ?? null
-})
+// Noms de la chaine de validation (mode lecture) — recherches dans la liste
+// complete, pas dans props.employees qui peut etre filtre (voir plus haut).
+const validatorChainNames = computed(() =>
+  validatorChain.value.map(id => store.employees.find(e => e.id === id)?.name ?? store.getById(id)?.name ?? '—'))
+const currentValidatorName = computed(() => (validatorChainNames.value.length > 0 ? validatorChainNames.value[0]! : null))
 
 const pageTitle = computed(() => (current.value ? `${current.value.code} · ${current.value.name}` : ''))
 const readBox = 'text-[13px] text-foreground bg-background border border-border rounded-md px-2.5 h-[38px] flex items-center'
@@ -526,22 +548,27 @@ async function deletePermanently() {
              sinon le pool de l'entité s'applique automatiquement, rien à
              configurer ici (retour du 09/09 : les deux mécanismes ne
              s'affichent jamais en même temps). -->
-        <FormSection v-if="showDirectValidatorSection" title="Validation des congés" :recaps="[currentValidatorName ?? 'Non assigné']">
+        <FormSection v-if="showDirectValidatorSection" title="Validation des congés" :recaps="[validatorChainNames.length > 0 ? validatorChainNames.join(' → ') : 'Non assigné']">
           <p class="text-[11px] text-muted-foreground -mt-1 mb-2">
-            Cette entité utilise un validateur direct par employé. Sans validateur assigné ici, les demandes de congé de {{ current.name }} seront bloquées à la soumission.
+            Cette entité utilise une chaîne de validateurs par employé, jusqu'à quatre niveaux : la demande passe de l'un au suivant. Sans validateur assigné ici, les demandes de congé de {{ current.name }} seront bloquées à la soumission.
           </p>
-          <template v-if="isEditMode">
-            <div :class="cls.field">
-              <label :class="cls.fieldLabel">Validateur</label>
-              <EmployeePicker v-model="form.directValidatorId" :employees="validatorItems" :disabled-reason-of="validatorBlockedReason" placeholder="Code employé" modal-title="Sélectionner un validateur" />
-              <span v-if="form.directValidatorId && form.directValidatorId === current.id" class="flex items-center gap-1 text-[11px] text-warning mt-1">
-                <Info class="w-3 h-3" /> Cet employé est son propre validateur : ses demandes seront auto-approuvées, sans validation humaine.
-              </span>
+          <ValidatorChainEditor
+            v-if="isEditMode"
+            :model-value="validatorChain"
+            :employees="validatorItems"
+            :disabled-reason-of="validatorBlockedReason"
+            :self-id="current.id"
+            @update:model-value="onChainChange"
+          />
+          <div v-else-if="validatorChainNames.length > 0" class="flex flex-col gap-1.5">
+            <div v-for="(name, i) in validatorChainNames" :key="i" :class="readBox">
+              <UserRoundCog class="w-3.5 h-3.5 mr-2 text-muted-foreground shrink-0" />
+              Validateur N+{{ i + 1 }} : {{ name }}
             </div>
-          </template>
+          </div>
           <div v-else :class="readBox">
             <UserRoundCog class="w-3.5 h-3.5 mr-2 text-muted-foreground shrink-0" />
-            {{ currentValidatorName ? `Validateur direct : ${currentValidatorName}` : 'Aucun validateur assigné : demandes bloquées' }}
+            Aucun validateur assigné : demandes bloquées
           </div>
         </FormSection>
 
