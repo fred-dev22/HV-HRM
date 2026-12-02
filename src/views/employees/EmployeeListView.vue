@@ -22,6 +22,9 @@
   >
     <template #header-actions>
       <div class="flex items-center gap-2">
+        <button :class="L.btnOutline" @click="openExport">
+          <FileDown class="w-4 h-4" /> Exporter
+        </button>
         <button v-if="auth.hasPermission('EMPLOYE_MODIFIER')" :class="L.btnOutline" @click="showValidatorImport = true">
           <UserRoundCog class="w-4 h-4" /> Assigner des validateurs
         </button>
@@ -126,6 +129,35 @@
     <EmployeeCard v-if="openCardId !== null" :employees="store.pageItems" :employee-id="openCardId" @close="openCardId = null" />
     <EmployeeCreate v-if="showCreate" @close="showCreate = false" />
     <ImportWizardModal v-if="showImport" :open="showImport" :config="employeeImportConfig" @close="showImport = false" @imported="store.refreshPage()" />
+    <!-- Export configurable : colonnes, ordre, titres, valeur fixe, format, modeles
+         (meme outil que l'export des soldes de conges). -->
+    <ExportConfigModal
+      v-if="showExport"
+      :open="showExport"
+      title="Employés"
+      scope="employees"
+      file-base-name="employes"
+      :sources="exportSources"
+      :rows="exportRows"
+      :default-columns="exportDefaultColumns"
+      @close="showExport = false"
+    >
+      <template #filters>
+        <div :class="fcls.field">
+          <label :class="fcls.fieldLabel">Entité</label>
+          <select v-model="exportEntity" :class="fcls.fieldSelect">
+            <option value="">Toutes les entités</option>
+            <option v-for="e in entityStore.approvedEntities" :key="e.id" :value="e.id">{{ e.code }} · {{ e.name }}</option>
+          </select>
+        </div>
+        <div :class="fcls.field">
+          <label :class="fcls.fieldLabel">Statut</label>
+          <select v-model="exportStatus" :class="fcls.fieldSelect">
+            <option v-for="o in scopeOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+        </div>
+      </template>
+    </ExportConfigModal>
     <ImportWizardModal v-if="showValidatorImport" :open="showValidatorImport" :config="directValidatorImportConfig" @close="showValidatorImport = false" @imported="store.refreshPage()" />
   </ListPageLayout>
 </template>
@@ -133,15 +165,18 @@
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { UserPlus, Upload, Users, UserCheck, Clock, ShieldCheck, UserRoundCog } from 'lucide-vue-next'
+import { UserPlus, Upload, Users, UserCheck, Clock, ShieldCheck, UserRoundCog, FileDown } from 'lucide-vue-next'
 import { StatusPill, ListPageLayout } from '../../components'
 import type { ListColumn } from '../../components/shared/ListPageLayout.vue'
 import EmployeeCard from '../../components/employees/EmployeeCard.vue'
 import EmployeeCreate from '../../components/employees/EmployeeCreate.vue'
 import ImportWizardModal from '../../components/shared/import/ImportWizardModal.vue'
+import ExportConfigModal from '../../components/shared/export/ExportConfigModal.vue'
+import type { ExportSource, ExportColumnConfig } from '../../lib/exportFile'
 import { buildEmployeeImportConfig } from '../../components/shared/import/configs/employeeImportConfig'
 import { buildDirectValidatorImportConfig } from '../../components/shared/import/configs/directValidatorImportConfig'
 import * as L from '../../lib/listClasses'
+import * as fcls from '../../lib/formClasses'
 import { formatDate } from '../../lib/date'
 import { useDeepLinkOpen } from '../../composables/useDeepLinkOpen'
 import { useEmployeeStore } from '../../stores/employees'
@@ -219,6 +254,78 @@ const fEntity = ref('')
 const fCategory = ref('')
 const fContract = ref('')
 const searchQuery = ref('')
+
+// ── Export configurable ──────────────────────────────────────
+// Meme outil que l'export des soldes : l'utilisateur choisit les colonnes, leur ordre et leur
+// titre, ajoute au besoin une colonne a valeur fixe, choisit Excel ou CSV et peut enregistrer
+// ses reglages comme modele. L'export porte sur TOUS les employes (liste complete chargee a la
+// demande), pas seulement la page affichee.
+const showExport = ref(false)
+const exportEntity = ref('')
+const exportStatus = ref('')
+
+async function openExport() {
+  // On part des filtres de la liste : l'export reprend ce que l'on regarde.
+  exportEntity.value = fEntity.value
+  exportStatus.value = activeScope.value
+  await store.fetchAll({ force: true }).catch(() => {})
+  showExport.value = true
+}
+
+const EXPORT_STATUS_LABELS: Record<string, string> = { active: 'Actif', trial: "Période d'essai", onleave: 'En congé', inactive: 'Désactivé' }
+const EXPORT_GENDER_LABELS: Record<string, string> = { M: 'Homme', F: 'Femme' }
+const EXPORT_MARITAL_LABELS: Record<string, string> = { Single: 'Célibataire', Married: 'Marié(e)', Divorced: 'Divorcé(e)', Widowed: 'Veuf / Veuve' }
+const EXPORT_ID_TYPE_LABELS: Record<string, string> = { NationalId: "Carte d'identité nationale", Passport: 'Passeport', ResidencePermit: 'Carte de séjour' }
+// Dates au format JJ/MM/AAAA, en texte : pas de decalage de fuseau ni de format regional d'Excel.
+const exportDate = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '')
+const yesNo = (v?: boolean) => (v ? 'Oui' : 'Non')
+
+// Le matricule est un TEXTE (un matricule "03958" ne doit pas perdre son zero initial dans Excel).
+const exportSources = computed<ExportSource[]>(() => [
+  { key: 'matricule', label: 'Matricule', get: (e: Employee) => e.code ?? '' },
+  { key: 'name', label: 'Nom complet', get: (e: Employee) => e.name },
+  { key: 'lastName', label: 'Nom', get: (e: Employee) => e.lastName },
+  { key: 'firstName', label: 'Prénom', get: (e: Employee) => e.firstName },
+  { key: 'email', label: 'Email', get: (e: Employee) => e.email ?? '' },
+  { key: 'phone', label: 'Téléphone', get: (e: Employee) => e.phone ?? '' },
+  { key: 'entityCode', label: "Code de l'entité", get: (e: Employee) => entityStore.getEntityById(e.entityId ?? '')?.code ?? '' },
+  { key: 'entity', label: 'Entité', get: (e: Employee) => e.entityName ?? '' },
+  { key: 'jobTitle', label: 'Poste', get: (e: Employee) => e.jobTitle ?? '' },
+  { key: 'category', label: 'Catégorie', get: (e: Employee) => (categoryName(e.employeeCategoryId) === '-' ? '' : categoryName(e.employeeCategoryId)) },
+  { key: 'contract', label: 'Contrat', get: (e: Employee) => e.contractType },
+  { key: 'hireDate', label: "Date d'embauche", get: (e: Employee) => exportDate(e.hireDate) },
+  { key: 'status', label: 'Statut', get: (e: Employee) => EXPORT_STATUS_LABELS[e.status] ?? e.status },
+  { key: 'gender', label: 'Genre', get: (e: Employee) => EXPORT_GENDER_LABELS[e.gender] ?? '' },
+  { key: 'birthDate', label: 'Date de naissance', get: (e: Employee) => exportDate(e.birthDate) },
+  { key: 'birthPlace', label: 'Lieu de naissance', get: (e: Employee) => e.birthPlace ?? '' },
+  { key: 'marital', label: 'Situation familiale', get: (e: Employee) => EXPORT_MARITAL_LABELS[e.maritalStatus] ?? '' },
+  { key: 'idType', label: "Type de pièce d'identité", get: (e: Employee) => EXPORT_ID_TYPE_LABELS[e.idType] ?? '' },
+  { key: 'idNumber', label: "Numéro de pièce d'identité", get: (e: Employee) => e.idNumber ?? '' },
+  { key: 'expatriate', label: 'Expatrié', get: (e: Employee) => yesNo(e.isExpatriate) },
+  { key: 'account', label: 'Compte utilisateur', get: (e: Employee) => yesNo(e.hasAccount) },
+  { key: 'validator', label: 'Validateur direct', get: (e: Employee) => (e.directValidatorId ? store.getById(e.directValidatorId)?.name ?? '' : '') },
+  { key: 'cadre', label: 'Cadre', get: (e: Employee) => yesNo(e.isCadre) },
+])
+
+let exportColSeq = 0
+const exportCol = (sourceKey: string, header: string): ExportColumnConfig => ({ uid: `seed-${exportColSeq++}`, sourceKey, header })
+const exportDefaultColumns = computed<ExportColumnConfig[]>(() => [
+  exportCol('matricule', 'Matricule'),
+  exportCol('name', 'Nom complet'),
+  exportCol('entity', 'Entité'),
+  exportCol('jobTitle', 'Poste'),
+  exportCol('contract', 'Contrat'),
+  exportCol('hireDate', "Date d'embauche"),
+  exportCol('status', 'Statut'),
+])
+
+// Tri par matricule (ordre numerique naturel) : un fichier est plus facile a controler quand il
+// suit la numerotation.
+const exportRows = computed(() =>
+  store.employees
+    .filter(e => (!exportEntity.value || e.entityId === exportEntity.value) && (!exportStatus.value || e.status === exportStatus.value))
+    .sort((a, b) => (a.code ?? '').localeCompare(b.code ?? '', 'fr', { numeric: true })),
+)
 const sortKey = ref('')
 const sortDir = ref<'asc' | 'desc'>('asc')
 const page = ref(1)
