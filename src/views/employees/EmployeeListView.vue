@@ -279,6 +279,8 @@ const EXPORT_ID_TYPE_LABELS: Record<string, string> = { NationalId: "Carte d'ide
 // Dates au format JJ/MM/AAAA, en texte : pas de decalage de fuseau ni de format regional d'Excel.
 const exportDate = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '')
 const yesNo = (v?: boolean) => (v ? 'Oui' : 'Non')
+// Regime de conge annuel propre a GRT : calendaire (32 j) ou ouvrables (26 j).
+const EXPORT_LEAVE_REGIME_LABELS: Record<string, string> = { Calendar: 'Calendaire (32 j)', Working: 'Ouvrables (26 j)' }
 
 // Le matricule est un TEXTE (un matricule "03958" ne doit pas perdre son zero initial dans Excel).
 const exportSources = computed<ExportSource[]>(() => [
@@ -305,6 +307,7 @@ const exportSources = computed<ExportSource[]>(() => [
   { key: 'account', label: 'Compte utilisateur', get: (e: Employee) => yesNo(e.hasAccount) },
   { key: 'validator', label: 'Validateur direct', get: (e: Employee) => (e.directValidatorId ? store.getById(e.directValidatorId)?.name ?? '' : '') },
   { key: 'cadre', label: 'Cadre', get: (e: Employee) => yesNo(e.isCadre) },
+  { key: 'leaveRegime', label: 'Régime de congés', get: (e: Employee) => EXPORT_LEAVE_REGIME_LABELS[e.leaveRegime ?? ''] ?? '' },
 ])
 
 let exportColSeq = 0
