@@ -407,6 +407,11 @@ router.beforeEach(async (to) => {
       return auth.isHRSpace ? { path: '/hr' } : { path: '/employee' }
     }
 
+    // Les notifications de temps pointent vers /hr/time (adresse RH) quel que soit le destinataire :
+    // un manager de l'espace employe arrive sur la meme page cote /employee/time, onglet conserve.
+    if (to.path === '/hr/time' && auth.isEmployeeSpace) {
+      return { path: '/employee/time', query: to.query }
+    }
     if (to.path.startsWith('/hr') && auth.isEmployeeSpace) {
       return { path: '/employee' }
     }
