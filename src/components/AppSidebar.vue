@@ -37,11 +37,16 @@
       <template v-if="showModule('administration')">
         <SidebarSection :label="t('sidebar.dashboard')">
           <SidebarItem :icon="LayoutDashboard" :label="t('sidebar.overview')"    :to="{ name: 'hr-dashboard' }" />
-          <SidebarItem :icon="CalendarRange"   :label="t('sidebar.my_planning')" :to="{ name: 'hr-planning' }" />
-          <SidebarItem :icon="Table"           :label="planningScope === 'team' ? t('sidebar.team_planning') : t('sidebar.global_planning')" :to="{ name: 'hr-planning-global' }" />
+          <SidebarItem v-if="!IS_TA_APP" :icon="CalendarRange"   :label="t('sidebar.my_planning')" :to="{ name: 'hr-planning' }" />
+          <SidebarItem v-if="!IS_TA_APP" :icon="Table"           :label="planningScope === 'team' ? t('sidebar.team_planning') : t('sidebar.global_planning')" :to="{ name: 'hr-planning-global' }" />
         </SidebarSection>
 
-        <SidebarSection v-if="auth.hasAnyPermission(['CONGE_VOIR_TOUT', 'CONGE_VOIR_EQUIPE'])" :label="t('sidebar.absence_requests')" data-tour="absences">
+        <!-- Application Temps de travail : chaque ecran du temps est un element du menu (plus un onglet). -->
+        <SidebarSection v-if="IS_TA_APP && TIME_MODULE_ENABLED && visibleTimeTabs.length" :label="t('sidebar.time_work')" data-tour="time">
+          <SidebarItem v-for="tb in visibleTimeTabs" :key="tb.key" :icon="tb.icon" :label="tb.label" :to="{ name: 'hr-time', query: { tab: tb.key } }" />
+        </SidebarSection>
+
+        <SidebarSection v-if="!IS_TA_APP && auth.hasAnyPermission(['CONGE_VOIR_TOUT', 'CONGE_VOIR_EQUIPE'])" :label="t('sidebar.absence_requests')" data-tour="absences">
           <SidebarItem :icon="CalendarOff" :label="t('sidebar.requests')" :to="{ name: 'hr-absences' }"       :badge="pendingCount" />
           <SidebarItem :icon="PieChart"    :label="t('sidebar.balances')" :to="{ name: 'hr-leave-balances' }" />
         </SidebarSection>
@@ -54,12 +59,14 @@
           <SidebarItem v-if="auth.hasPermission('ENTITE_VOIR')"                                    :icon="Network"  :label="t('sidebar.org_chart')" :to="{ name: 'hr-org-chart' }" />
           <SidebarItem v-if="RECRUITMENT_MODULE_ENABLED && auth.hasAnyPermission(['RECRUTEMENT_BESOIN_VOIR', 'RECRUTEMENT_ACCES'])" :icon="FilePlus" :label="t('sidebar.hiring_needs')" :to="{ name: 'hr-needs' }" />
           <SidebarItem v-if="DEADLINES_MODULE_ENABLED && auth.hasAnyPermission(['EMPLOYE_VOIR_TOUT', 'EMPLOYE_VOIR_EQUIPE'])" :icon="CalendarClock" :label="t('sidebar.hr_deadlines')" :to="{ name: 'hr-deadlines' }" />
-          <SidebarItem v-if="TIME_MODULE_ENABLED && auth.hasAnyPermission(TIME_PERMISSIONS)" :icon="Clock3" :label="t('sidebar.time_work')" :to="{ name: 'hr-time' }" />
+          <SidebarItem v-if="!IS_TA_APP && TIME_MODULE_ENABLED && auth.hasAnyPermission(TIME_PERMISSIONS)" :icon="Clock3" :label="t('sidebar.time_work')" :to="{ name: 'hr-time' }" />
+          <!-- Application Temps de travail : le calendrier rejoint Gestion, pour ne pas avoir deux "Configuration" dans le menu. -->
+          <SidebarItem v-if="IS_TA_APP && auth.hasPermission('CONFIG_CALENDRIER')" :icon="CalendarDays" :label="t('sidebar.config_calendar')" :to="{ name: 'hr-config-calendar' }" />
         </SidebarSection>
 
-        <SidebarSection v-if="canSeeConfigSection" :label="t('sidebar.configuration')" data-tour="config">
+        <SidebarSection v-if="!IS_TA_APP && canSeeConfigSection" :label="t('sidebar.configuration')" data-tour="config">
           <SidebarItem v-if="auth.hasPermission('CONFIG_CALENDRIER')"     :icon="CalendarDays" :label="t('sidebar.config_calendar')" :to="{ name: 'hr-config-calendar' }" />
-          <SidebarItem v-if="auth.hasAnyPermission(['CONFIG_METIERS_POSTES', 'CONFIG_CATEGORIES_EMPLOYE'])" :icon="Tags" :label="t('sidebar.classification')" :to="{ name: 'hr-config-classification' }" />
+          <SidebarItem v-if="!IS_TA_APP && auth.hasAnyPermission(['CONFIG_METIERS_POSTES', 'CONFIG_CATEGORIES_EMPLOYE'])" :icon="Tags" :label="t('sidebar.classification')" :to="{ name: 'hr-config-classification' }" />
           <SidebarItem v-if="MISSIONS_EXPENSES_ENABLED && auth.hasPermission('CONFIG_FRAIS_MISSION')"  :icon="Coins"        :label="t('sidebar.fees_perdiems')"   :to="{ name: 'hr-config-mission-fees' }" />
         </SidebarSection>
       </template>
@@ -163,13 +170,13 @@
     <template v-else>
       <SidebarSection :label="t('sidebar.my_space')">
         <SidebarItem :icon="LayoutDashboard" :label="t('sidebar.dashboard')"   :to="{ name: 'employee-dashboard' }" />
-        <SidebarItem :icon="CalendarRange"   :label="t('sidebar.my_planning')" :to="{ name: 'employee-planning' }" />
+        <SidebarItem v-if="!IS_TA_APP" :icon="CalendarRange"   :label="t('sidebar.my_planning')" :to="{ name: 'employee-planning' }" />
         <!-- Manager : son planning d'equipe est dans "Mon equipe". Les autres : planning global simplifie. -->
-        <SidebarItem v-if="planningScope !== 'team'" :icon="Table" :label="t('sidebar.global_planning')" :to="{ name: 'employee-planning-global' }" />
+        <SidebarItem v-if="!IS_TA_APP && planningScope !== 'team'" :icon="Table" :label="t('sidebar.global_planning')" :to="{ name: 'employee-planning-global' }" />
       </SidebarSection>
 
       <SidebarSection :label="t('sidebar.my_requests')">
-        <SidebarItem :icon="CalendarOff" :label="t('sidebar.absence_requests')" :to="{ name: 'employee-absences' }" :badge="myPendingCount" />
+        <SidebarItem v-if="!IS_TA_APP" :icon="CalendarOff" :label="t('sidebar.absence_requests')" :to="{ name: 'employee-absences' }" :badge="myPendingCount" />
         <SidebarItem v-if="MISSIONS_EXPENSES_ENABLED" :icon="Plane"   :label="t('sidebar.my_missions')"      :to="{ name: 'employee-missions' }" />
         <SidebarItem v-if="MISSIONS_EXPENSES_ENABLED" :icon="Receipt" :label="t('sidebar.expenses')"         :to="{ name: 'employee-expenses' }" />
         <SidebarItem v-if="TIME_MODULE_ENABLED && auth.hasAnyPermission(TIME_PERMISSIONS)" :icon="Clock3" :label="t('sidebar.time_work')" :to="{ name: 'employee-time' }" />
@@ -185,7 +192,7 @@
       <template v-if="canSeeMyTeamSection">
         <SidebarSection :label="t('sidebar.my_team')">
           <SidebarItem
-            v-if="auth.hasAnyPermission(['CONGE_VALIDER', 'MISSION_VALIDER', 'FRAIS_VALIDER'])"
+            v-if="!IS_TA_APP && auth.hasAnyPermission(['CONGE_VALIDER', 'MISSION_VALIDER', 'FRAIS_VALIDER'])"
             :icon="ClipboardCheck"
             :label="t('sidebar.to_validate')"
             :to="{ name: 'employee-to-validate' }"
@@ -193,7 +200,7 @@
             :badge-orange="true"
           />
           <SidebarItem v-if="auth.hasPermission('EMPLOYE_VOIR_EQUIPE')" :icon="Users" :label="t('sidebar.members')" :to="{ name: 'employee-team' }" />
-          <SidebarItem v-if="planningScope === 'team'" :icon="Table" :label="t('sidebar.team_planning')" :to="{ name: 'employee-team-planning' }" />
+          <SidebarItem v-if="!IS_TA_APP && planningScope === 'team'" :icon="Table" :label="t('sidebar.team_planning')" :to="{ name: 'employee-team-planning' }" />
         </SidebarSection>
       </template>
     </template>
@@ -223,7 +230,8 @@ import { useMissionStore } from '../stores/missions'
 import { useExpenseStore } from '../stores/expenses'
 import { useHrModules } from '../composables/useHrModules'
 import SkeletonLoader from './ui/SkeletonLoader.vue'
-import { MISSIONS_EXPENSES_ENABLED, RECRUITMENT_MODULE_ENABLED, JOB_DISTRIBUTION_UI_ENABLED, DEADLINES_MODULE_ENABLED, TIME_MODULE_ENABLED } from '../config/features'
+import { MISSIONS_EXPENSES_ENABLED, RECRUITMENT_MODULE_ENABLED, JOB_DISTRIBUTION_UI_ENABLED, DEADLINES_MODULE_ENABLED, TIME_MODULE_ENABLED, IS_TA_APP } from '../config/features'
+import { TIME_TABS } from '../views/time/timeTabs'
 
 const { t }        = useI18n()
 const route        = useRoute()
@@ -247,9 +255,12 @@ const pendingCount   = computed(() => leaveStore.pendingForMe.length + missionSt
 const myPendingCount = computed(() => leaveStore.recentMine.filter(l => MINE_PENDING.has(l.status)).length)
 
 const TIME_PERMISSIONS = ['TEMPS_ACCES', 'TEMPS_SAISIR', 'TEMPS_VALIDER']
+// Ecrans du temps de travail que la personne a le droit d'ouvrir (groupe du menu de l'application Temps de travail).
+const visibleTimeTabs = computed(() => TIME_TABS.filter(tb => auth.hasAnyPermission(tb.permissions)))
 
 const canSeeManagementSection = computed(() => auth.hasAnyPermission([
   'EMPLOYE_VOIR_TOUT', 'EMPLOYE_VOIR_EQUIPE', 'ENTITE_VOIR',
+  ...(IS_TA_APP ? ['CONFIG_CALENDRIER'] : []),
   ...(TIME_MODULE_ENABLED ? TIME_PERMISSIONS : []),
   // Les droits du module Recrutement ne comptent que si le module est actif :
   // sinon un compte qui n'a que celui-la verrait une section vide.
@@ -349,7 +360,12 @@ const SidebarItem = defineComponent({
     badgeOrange: { type: Boolean, default: false },
   },
   setup(props) {
+    // Plusieurs elements du menu peuvent viser la meme page avec un ?tab= different (groupe "Temps de travail") :
+    // le routeur ne compare pas la requete, on marque l'element actif a la main.
+    const tabOf = (to: Record<string, unknown>) => (to.query as { tab?: string } | undefined)?.tab
     return () => {
+      const ownTab = tabOf(props.to)
+      const activeByTab = ownTab !== undefined ? route.name === props.to.name && route.query.tab === ownTab : undefined
       const iconEl  = h(props.icon, { class: 'w-4 h-4 shrink-0', 'aria-hidden': 'true' })
 
       if (compact.value) {
@@ -359,7 +375,8 @@ const SidebarItem = defineComponent({
           ? h('span', { class: 'absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-primary' })
           : null
         return h(RouterLink, {
-          to: props.to, class: [itemClass, 'relative !justify-center !px-0'], activeClass: itemActiveClass, title: props.label,
+          to: props.to, class: [itemClass, 'relative !justify-center !px-0', activeByTab ? itemActiveClass : ''],
+          activeClass: ownTab === undefined ? itemActiveClass : '', title: props.label,
         }, () => [iconEl, dotEl].filter(Boolean))
       }
 
@@ -368,7 +385,10 @@ const SidebarItem = defineComponent({
       const labelEl = h('span', { class: 'flex-1' }, props.label)
       const children = [iconEl, labelEl, badgeEl].filter(Boolean)
 
-      return h(RouterLink, { to: props.to, class: itemClass, activeClass: itemActiveClass }, () => children)
+      return h(RouterLink, {
+        to: props.to, class: [itemClass, activeByTab ? itemActiveClass : ''],
+        activeClass: ownTab === undefined ? itemActiveClass : '',
+      }, () => children)
     }
   },
 })

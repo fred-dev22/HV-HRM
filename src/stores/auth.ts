@@ -4,6 +4,7 @@ import type { AuthUser, UserRole } from '../types'
 import { api, getStoredToken, setStoredToken, clearStoredToken } from '../lib/api'
 import { decodeJwt, isTokenExpired } from '../lib/jwt'
 import { connectRealtime, disconnectRealtime } from '../lib/realtime'
+import { permissionAllowedHere } from '../config/features'
 
 // Backend EmployeeCategory.Name (French, librement modifiable/ajoutable par
 // un Directeur RH — voir decision du 29/07, "role et categorie c'est la meme
@@ -85,11 +86,13 @@ export const useAuthStore = defineStore('auth', () => {
   const isHRSpace       = computed(() => hasPermission(HR_SPACE_PERMISSION))
   const isEmployeeSpace = computed(() => !isHRSpace.value)
 
+  // Dans l'application Temps de travail (lecture seule), les droits de modification de la structure, des
+  // employes et des conges sont retires : voir permissionAllowedHere (config/features.ts).
   function hasPermission(code: string): boolean {
-    return permissions.value.includes(code)
+    return permissions.value.includes(code) && permissionAllowedHere(code)
   }
   function hasAnyPermission(codes: string[]): boolean {
-    return codes.some((code) => permissions.value.includes(code))
+    return codes.some((code) => permissions.value.includes(code) && permissionAllowedHere(code))
   }
 
   async function buildAuthUser(employeeId: string, categoryNameValue: string): Promise<AuthUser> {

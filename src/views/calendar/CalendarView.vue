@@ -34,7 +34,7 @@
           <div :class="sectionCard">
             <div :class="sectionHeader">
               <h2 class="text-[15px] font-semibold text-foreground">Jours ouvrables</h2>
-              <div class="flex items-center gap-2 flex-wrap">
+              <div v-if="!readOnly" class="flex items-center gap-2 flex-wrap">
               <button
                 v-if="scope === 'employee'"
                 :class="[L.btnOutline, '!px-3 !py-2 !text-xs']"
@@ -106,7 +106,7 @@
                 <Info class="w-4 h-4 text-muted-foreground shrink-0" />
                 <template v-if="currentEmployeeDedicatedId">
                   <span class="flex-1">Ce calendrier s'applique uniquement à <strong>{{ selectedEmployeeName }}</strong> et prime sur celui de sa catégorie (utilisé par le module Temps de travail).</span>
-                  <button class="text-[12px] font-medium text-danger underline shrink-0 bg-transparent border-0 cursor-pointer" @click="deleteEmployeeCalendar">
+                  <button v-if="!readOnly" class="text-[12px] font-medium text-danger underline shrink-0 bg-transparent border-0 cursor-pointer" @click="deleteEmployeeCalendar">
                     Supprimer ce calendrier dédié
                   </button>
                 </template>
@@ -119,7 +119,7 @@
                 <Info class="w-4 h-4 text-muted-foreground shrink-0" />
                 <template v-if="currentCategoryDedicatedId">
                   <span class="flex-1">Ce calendrier s'applique uniquement aux employés de la catégorie <strong>{{ selectedCategoryName }}</strong>.</span>
-                  <button class="text-[12px] font-medium text-danger underline shrink-0 bg-transparent border-0 cursor-pointer" @click="deleteDedicatedCalendar">
+                  <button v-if="!readOnly" class="text-[12px] font-medium text-danger underline shrink-0 bg-transparent border-0 cursor-pointer" @click="deleteDedicatedCalendar">
                     Supprimer ce calendrier dédié
                   </button>
                 </template>
@@ -140,7 +140,7 @@
             />
 
             <!-- Source unique : composant réutilisé dans l'onboarding -->
-            <WorkingDaysConfig />
+            <fieldset :disabled="readOnly" class="contents"><WorkingDaysConfig /></fieldset>
           </div>
         </div>
 
@@ -150,7 +150,7 @@
           <div :class="sectionCard">
             <div :class="sectionHeader">
               <h2 class="text-[15px] font-semibold text-foreground">Fériés annuels</h2>
-              <div class="flex gap-2 items-center">
+              <div v-if="!readOnly" class="flex gap-2 items-center">
                 <button :class="[L.btnOutline, '!px-3 !py-1.5 !text-xs']" @click="showHolidayImport = true">
                   <Upload class="w-3.5 h-3.5" /> Importer CSV
                 </button>
@@ -167,8 +167,10 @@
                     <td :class="td">{{ h.name }}</td>
                     <td :class="td"><span :class="dateBadge">{{ formatAnnualDate(h.date) }}</span></td>
                     <td :class="[td, 'flex gap-1']">
+                      <template v-if="!readOnly">
                       <button :class="iconBtn" @click="openEditModal(h)"><Pencil class="w-3.5 h-3.5" /></button>
                       <button :class="[iconBtn, 'hover:!bg-danger-bg hover:!text-danger']" @click="deleteHoliday(h.id)"><Trash2 class="w-3.5 h-3.5" /></button>
+                      </template>
                     </td>
                   </tr>
                   <tr v-if="annualHolidays.length === 0"><td colspan="3" class="text-center text-muted-foreground p-5">Aucun férié annuel</td></tr>
@@ -180,7 +182,7 @@
           <div :class="sectionCard">
             <div :class="sectionHeader">
               <h2 class="text-[15px] font-semibold text-foreground">Fériés ponctuels</h2>
-              <div class="flex gap-2 items-center">
+              <div v-if="!readOnly" class="flex gap-2 items-center">
                 <button :class="[L.btnOutline, '!px-3 !py-1.5 !text-xs']" @click="openAddModal('ponctual')">
                   <Plus class="w-3.5 h-3.5" /> Ajouter
                 </button>
@@ -197,8 +199,10 @@
                       <span class="text-[10px] font-bold text-white bg-danger rounded px-1.5 py-px ml-1">{{ h.date.slice(0, 4) }}</span>
                     </td>
                     <td :class="[td, 'flex gap-1']">
+                      <template v-if="!readOnly">
                       <button :class="iconBtn" @click="openEditModal(h)"><Pencil class="w-3.5 h-3.5" /></button>
                       <button :class="[iconBtn, 'hover:!bg-danger-bg hover:!text-danger']" @click="deleteHoliday(h.id)"><Trash2 class="w-3.5 h-3.5" /></button>
+                      </template>
                     </td>
                   </tr>
                   <tr v-if="ponctualHolidays.length === 0"><td colspan="3" class="text-center text-muted-foreground p-5">Aucun férié ponctuel</td></tr>
@@ -461,6 +465,7 @@ import { useEmployeeStore } from '../../stores/employees'
 import EmployeePicker from '../../components/ui/EmployeePicker.vue'
 import CalendarEmployeesModal from '../../components/calendar/CalendarEmployeesModal.vue'
 import type { Holiday } from '../../types'
+import { APP_READ_ONLY, IS_TA_APP } from '../../config/features'
 
 const calendarStore   = useCalendarStore()
 const leaveTypesStore = useLeaveTypesStore()
@@ -798,11 +803,14 @@ async function deleteLT(id: string) {
 
 // ── Tabs ──────────────────────────────────────────────────────
 const activeTab = ref<'working-days' | 'holidays' | 'leave-rules'>('working-days')
-const TABS: { id: 'working-days' | 'holidays' | 'leave-rules'; label: string; icon: Component }[] = [
+// Application Temps de travail : calendrier et fériés se consultent (lecture seule), pas les types de congé.
+const readOnly = APP_READ_ONLY
+const ALL_TABS: { id: 'working-days' | 'holidays' | 'leave-rules'; label: string; icon: Component }[] = [
   { id: 'working-days', label: 'Jours de travail',          icon: Clock        },
   { id: 'holidays',     label: 'Jours fériés',              icon: CalendarDays },
   { id: 'leave-rules',  label: 'Types & Règles de congés',  icon: ListChecks   },
 ]
+const TABS = ALL_TABS.filter(tab => !(IS_TA_APP && tab.id === 'leave-rules'))
 
 // ── Règles éditées ────────────────────────────────────────────
 // Édite directement les champs du VRAI LeaveType (daysPerYear/daysPerMonth/

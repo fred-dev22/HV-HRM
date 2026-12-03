@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { APP_READ_ONLY } from '../../config/features'
 /**
  * Paramètres > Stockage : où l'application garde les fichiers (justificatifs,
  * pièces jointes). Deux modes : un dossier du serveur (le choix par défaut) ou
@@ -10,7 +11,7 @@
  */
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Cloud, FolderOpen, HardDrive, Save, CircleCheck, TriangleAlert, ShieldCheck, Check, RotateCcw, PlugZap } from 'lucide-vue-next'
+import { Lock, Cloud, FolderOpen, HardDrive, Save, CircleCheck, TriangleAlert, ShieldCheck, Check, RotateCcw, PlugZap } from 'lucide-vue-next'
 import { SkeletonLoader } from '../../components'
 import SecretField from '../../components/ui/form-field/SecretField.vue'
 import ServerFolderPicker from '../../components/settings/ServerFolderPicker.vue'
@@ -268,6 +269,13 @@ const cardHint = 'text-[12px] text-muted-foreground mt-0.5'
         </div>
       </div>
 
+      <!-- Application Temps de travail : reglages de l'application principale, consultables seulement. -->
+      <div v-if="APP_READ_ONLY" class="flex items-start gap-2 rounded-lg bg-tint text-foreground px-3 py-2.5 text-[13px]">
+        <Lock class="w-4 h-4 text-primary shrink-0 mt-0.5" />
+        <span>Ces réglages sont en <strong>lecture seule</strong> dans l'application Temps de travail. Pour les modifier, utilisez l'application Congélo.</span>
+      </div>
+
+      <fieldset :disabled="APP_READ_ONLY" class="contents">
       <!-- Mode -->
       <section :class="[card, 'p-6']">
         <h2 :class="cardTitle">Où enregistrer les fichiers</h2>
@@ -369,7 +377,7 @@ const cardHint = 'text-[12px] text-muted-foreground mt-0.5'
           </template>
         </div>
 
-        <div class="flex items-center gap-3 flex-wrap border-t border-border pt-5">
+        <div v-if="!APP_READ_ONLY" class="flex items-center gap-3 flex-wrap border-t border-border pt-5">
           <button :class="cls.btnPrimary" :disabled="saving" @click="save"><Save class="w-4 h-4" /> Enregistrer</button>
           <button v-if="settings.configured" :class="[cls.btnOutline, '!text-danger']" :disabled="resetting || saving" @click="resetConfig">
             <RotateCcw class="w-4 h-4" /> Réinitialiser
@@ -379,8 +387,10 @@ const cardHint = 'text-[12px] text-muted-foreground mt-0.5'
         </div>
       </section>
 
+      </fieldset>
+
       <!-- Test -->
-      <section :class="[card, 'p-6 flex flex-col gap-3']">
+      <section v-if="!APP_READ_ONLY" :class="[card, 'p-6 flex flex-col gap-3']">
         <div>
           <h2 :class="cardTitle">Vérifier la configuration</h2>
           <p :class="cardHint">

@@ -9,7 +9,7 @@
         </div>
 
         <!-- KPIs -->
-        <div v-if="kpiLoading" class="grid grid-cols-4 gap-2.5 mb-3.5 max-md:grid-cols-2 animate-pulse" role="status" aria-busy="true" aria-label="Chargement en cours">
+        <div v-if="!IS_TA_APP && kpiLoading" class="grid grid-cols-4 gap-2.5 mb-3.5 max-md:grid-cols-2 animate-pulse" role="status" aria-busy="true" aria-label="Chargement en cours">
           <div v-for="i in 4" :key="i" :class="kpiCard">
             <div :class="kpiAccent" class="bg-muted"></div>
             <div class="h-2.5 bg-muted rounded mb-1.5" style="width: 65%"></div>
@@ -17,7 +17,8 @@
             <div class="h-2.5 bg-muted rounded" style="width: 50%"></div>
           </div>
         </div>
-        <div v-else class="grid grid-cols-4 gap-2.5 mb-3.5 max-md:grid-cols-2">
+        <!-- Application Temps de travail : ni indicateurs de conges, ni demandes, ni soldes, ni calendrier des absences. -->
+        <div v-else-if="!IS_TA_APP" class="grid grid-cols-4 gap-2.5 mb-3.5 max-md:grid-cols-2">
           <div :class="kpiCard">
             <div :class="kpiAccent" class="bg-success-bg"><Users class="w-[17px] h-[17px] text-success" /></div>
             <div :class="kpiLabel">{{ t('dashboard.active_employees') }}</div>
@@ -79,7 +80,7 @@
         </router-link>
 
         <!-- Demandes -->
-        <div :class="[card, 'mb-3']">
+        <div v-if="!IS_TA_APP" :class="[card, 'mb-3']">
           <div :class="cardHeader">
             <div :class="cardTitle">
               <CalendarClock class="w-4 h-4 text-primary" />
@@ -113,7 +114,7 @@
         </div>
 
         <!-- Soldes + Calendrier -->
-        <div class="grid grid-cols-2 gap-3 max-lg:grid-cols-1">
+        <div v-if="!IS_TA_APP" class="grid grid-cols-2 gap-3 max-lg:grid-cols-1">
 
           <!-- Soldes individuels -->
           <div :class="card">
@@ -238,7 +239,7 @@ import {
   CalendarClock, BarChart3, GripVertical, Calendar, ArrowUp, ArrowDown, ArrowUpDown,
 } from 'lucide-vue-next'
 import AbsenceWorkflowActions from '../components/absences/AbsenceWorkflowActions.vue'
-import { DEADLINES_MODULE_ENABLED } from '../config/features'
+import { DEADLINES_MODULE_ENABLED, IS_TA_APP } from '../config/features'
 import UpcomingDeadlinesCard from '../components/rh/UpcomingDeadlinesCard.vue'
 import TimeDashboardCard from '../components/time/TimeDashboardCard.vue'
 import OvertimeAlertCard from '../components/time/OvertimeAlertCard.vue'

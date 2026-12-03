@@ -193,6 +193,7 @@ import { formatDate, formatRelativeDateTime } from '../../lib/date'
 import { confirmDialog } from '../../lib/confirm'
 import { printWeek } from '../../lib/timeWeekPdf'
 import { useAuthStore } from '../../stores/auth'
+import { APP_READ_ONLY } from '../../config/features'
 import { useToastStore } from '../../stores/toast'
 import { useTimeStore } from '../../stores/time'
 import { useTimeWeekStore, WEEK_STATUS_LABELS, type WeekDay, type WeekDayChange, type WeekDetail, type WeekRow } from '../../stores/timeWeeks'
@@ -213,7 +214,8 @@ const store = useTimeWeekStore()
 const timeStore = useTimeStore()
 const toast = useToastStore()
 const isHr = computed(() => auth.hasPermission('TEMPS_ACCES'))
-const canEditCalendar = computed(() => auth.hasPermission('CONFIG_CALENDRIER'))
+// Les horaires se modifient dans l'application principale : le raccourci n'existe pas dans l'application Temps de travail.
+const canEditCalendar = computed(() => auth.hasPermission('CONFIG_CALENDRIER') && !APP_READ_ONLY)
 
 const SIDES = ['start', 'end'] as const
 const timeCell = 'h-7 w-[84px] px-1 border rounded text-[12px] outline-none focus:border-primary disabled:cursor-default'

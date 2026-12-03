@@ -172,6 +172,8 @@ interface PublicConfig {
   brand: BrandConfig
   modules: string[]
   features?: { jobDistributionUi?: boolean }
+  // full | core | ta (voir config/features.ts) ; absent sur un ancien serveur = full
+  appRole?: string
 }
 
 function readCache(): PublicConfig | null {
@@ -205,7 +207,7 @@ async function fetchConfig(): Promise<PublicConfig> {
 
 function applyConfig(cfg: PublicConfig): void {
   Object.assign(brand, cfg.brand)
-  applyEnabledModules(cfg.modules ?? [], cfg.features ?? {})
+  applyEnabledModules(cfg.modules ?? [], cfg.features ?? {}, cfg.appRole)
   applyBrandTheme()
   applyBrandDocument()
 }
