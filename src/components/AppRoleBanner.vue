@@ -36,7 +36,7 @@ function ok() {
 </script>
 
 <template>
-  <div v-if="APP_READ_ONLY && !dismissed" class="flex items-center gap-2 px-7 py-1.5 bg-tint text-[12px] text-foreground border-b border-border">
+  <div v-if="APP_READ_ONLY && auth.isHRSpace && !dismissed" class="flex items-center gap-2 px-7 py-1.5 bg-tint text-[12px] text-foreground border-b border-border">
     <Lock class="w-3.5 h-3.5 text-primary shrink-0" />
     <span class="flex-1">
       Application Temps de travail : la structure, les employés, les calendriers et les congés sont en <strong>lecture seule</strong>.

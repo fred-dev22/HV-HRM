@@ -6,12 +6,28 @@
             <div class="text-lg font-semibold">{{ t(`dashboard.hello_${dayPart}`) }}{{ firstName ? `, ${firstName}` : '' }}</div>
             <div class="text-[13px] text-muted-foreground">{{ t('dashboard.welcome_employee') }}</div>
           </div>
-          <button :class="btnPrimary" @click="openModal()">
+          <button v-if="!IS_TA_APP" :class="btnPrimary" @click="openModal()">
             <Plus class="w-4 h-4" /> {{ t('absence.new') }}
           </button>
         </div>
 
-        <div class="grid grid-cols-4 gap-2.5 mb-3.5 max-md:grid-cols-2">
+        <!-- Application Temps de travail : ni soldes, ni demandes d'absence, ni calendrier des conges. -->
+        <router-link
+          v-if="IS_TA_APP"
+          :to="{ name: 'employee-time' }"
+          class="flex items-center justify-between bg-card border border-border rounded-lg px-4 py-3.5 mb-3.5 no-underline text-foreground transition-shadow hover:shadow-[0_2px_12px_rgba(0,0,0,0.08)] hover:border-primary/20"
+        >
+          <div class="flex items-center gap-3">
+            <div class="w-[38px] h-[38px] rounded-lg bg-tint text-primary flex items-center justify-center shrink-0"><Clock class="w-5 h-5" /></div>
+            <div>
+              <div class="text-sm font-semibold">Temps de travail</div>
+              <div class="text-xs text-muted-foreground mt-0.5">Saisir et consulter mes heures</div>
+            </div>
+          </div>
+          <ChevronRight class="w-4 h-4 text-muted-foreground" />
+        </router-link>
+
+        <div v-if="!IS_TA_APP" class="grid grid-cols-4 gap-2.5 mb-3.5 max-md:grid-cols-2">
           <div v-for="b in balanceStore.myBalances" :key="b.leaveTypeId" :class="kpiCard" class="border-t-[3px]" :style="{ borderTopColor: b.color }">
             <div :class="kpiLabel">{{ b.leaveTypeName }}</div>
             <div :class="kpiValue" :style="{ color: b.color }">{{ b.balance }}</div>
@@ -25,7 +41,7 @@
         <!-- Alerte heures supplementaires : visible du manager (module Temps de travail) -->
         <OvertimeAlertCard time-route="employee-time" class="mb-3.5" />
 
-        <div class="grid grid-cols-2 gap-3 max-md:grid-cols-1">
+        <div v-if="!IS_TA_APP" class="grid grid-cols-2 gap-3 max-md:grid-cols-1">
           <div :class="card">
             <div :class="cardHeader">
               <div :class="cardTitle">
@@ -112,7 +128,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Plus, List, Plane, Calendar, Check, ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { Plus, List, Plane, Calendar, Check, ChevronLeft, ChevronRight, Clock } from 'lucide-vue-next'
 import AbsenceCreate from '../components/absences/AbsenceCreate.vue'
 import OvertimeAlertCard from '../components/time/OvertimeAlertCard.vue'
 import { StatusPill } from '../components'
@@ -126,7 +142,7 @@ import { useLeaveRequestStore }     from '../stores/leaveRequests'
 import { useLeaveTypesStore }       from '../stores/leaveTypes'
 import { useLeaveTransactionStore } from '../stores/leaveTransactions'
 import { useCalendarStore }         from '../stores/calendar'
-import { MISSIONS_EXPENSES_ENABLED } from '../config/features'
+import { MISSIONS_EXPENSES_ENABLED, IS_TA_APP } from '../config/features'
 
 const auth   = useAuthStore()
 const dayPart = useDayPart()
