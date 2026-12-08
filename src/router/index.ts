@@ -363,6 +363,14 @@ const router = createRouter({
       meta: { requiresAuth: true, layout: 'dashboard' },
     },
 
+    // Cote employe/manager du module Formation : formations lancees + demande
+    // de participation (voir MyTrainingView.vue, endpoint /training/my).
+    {
+      path: '/employee/training', name: 'employee-training',
+      component: () => import('../views/training/MyTrainingView.vue'),
+      meta: { requiresAuth: true, layout: 'dashboard' },
+    },
+
     // Catch-all → login
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
@@ -453,7 +461,7 @@ router.beforeEach(async (to) => {
       return { path: auth.isHRSpace ? '/hr' : '/employee' }
     }
 
-    if (!FORMATION_MODULE_ENABLED && to.path.startsWith(FORMATION_MODULE_PATH_PREFIX)) {
+    if (!FORMATION_MODULE_ENABLED && (to.path.startsWith(FORMATION_MODULE_PATH_PREFIX) || to.name === 'employee-training')) {
       return { path: auth.isHRSpace ? '/hr' : '/employee' }
     }
 

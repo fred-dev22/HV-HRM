@@ -69,7 +69,9 @@
  * interne à une offre publiée, depuis son espace, et suit ses candidatures.
  * Ne nécessite aucune permission recrutement.
  */
-import { computed, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { onDomainChanged } from '../../lib/realtime'
+import { useClearNotificationsForPage } from '../../composables/useClearNotificationsForPage'
 import { Briefcase, Send } from 'lucide-vue-next'
 import StatusPill from '../../components/ui/StatusPill.vue'
 import * as L from '../../lib/listClasses'
@@ -81,10 +83,18 @@ import type { Application } from '../../stores/recruitment'
 
 const applicationStore = useApplicationStore()
 
+// Offre publiee, candidature mise a jour : les deux listes se relisent toutes seules.
+let stopListening: (() => void) | null = null
 onMounted(() => {
   applicationStore.fetchMyInternal()
   applicationStore.fetchOpenInternalOffers()
+  stopListening = onDomainChanged('recruitment', () => {
+    applicationStore.fetchMyInternal()
+    applicationStore.fetchOpenInternalOffers()
+  })
 })
+onBeforeUnmount(() => stopListening?.())
+useClearNotificationsForPage('/employee/internal-applications')
 
 const myApplications = computed(() => applicationStore.myInternal)
 const openOffers = computed(() => applicationStore.openInternalOffers)

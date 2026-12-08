@@ -178,8 +178,9 @@
       <!-- Visibilite d'une candidature interne (mobilite) proposee par un
            recruteur, voir JobOfferCard.vue — sans cette section, l'employe
            concerne n'en avait jamais connaissance. -->
-      <SidebarSection v-if="RECRUITMENT_MODULE_ENABLED" :label="t('nav.recruitment')">
-        <SidebarItem :icon="Briefcase" :label="t('sidebar.my_internal_applications')" :to="{ name: 'employee-internal-applications' }" />
+      <SidebarSection v-if="RECRUITMENT_MODULE_ENABLED || FORMATION_MODULE_ENABLED" :label="t('sidebar.career_training')">
+        <SidebarItem v-if="RECRUITMENT_MODULE_ENABLED" :icon="Briefcase" :label="t('sidebar.my_internal_applications')" :to="{ name: 'employee-internal-applications' }" :badge="unreadFor('/employee/internal-applications')" />
+        <SidebarItem v-if="FORMATION_MODULE_ENABLED" :icon="GraduationCap" :label="t('sidebar.launched_trainings')" :to="{ name: 'employee-training' }" :badge="unreadFor('/employee/training')" />
       </SidebarSection>
 
       <template v-if="canSeeMyTeamSection">
@@ -210,25 +211,32 @@ import { useI18n }            from 'vue-i18n'
 import {
   LayoutDashboard, CalendarRange, CalendarOff, CalendarClock, PieChart, Users, Building, Plane,
   Receipt, Network, CalendarDays, Coins, Briefcase, Calendar, GitMerge, BookUser, Rss,
-  Inbox, FilePlus, FileText, Clock, Library, UserPlus, Flame,
+  Inbox, FilePlus, FileText, Clock, Library, UserPlus, Flame, GraduationCap,
   Snowflake, Star, Landmark, ReceiptText, List, Clock3, Upload, AlarmClock, Table,
   TrendingUp, Gift, BarChart3, ArrowLeftRight, Percent, TrendingDown,
   FileSpreadsheet, Plug, ClipboardCheck, Tags, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
 } from 'lucide-vue-next'
 import { useAuthStore }       from '../stores/auth'
 import { planningScopeFor }   from '../stores/planning'
+import { useNotificationStore } from '../stores/notifications'
 import { useNavigationStore } from '../stores/navigation'
 import { useLeaveRequestStore } from '../stores/leaveRequests'
 import { useMissionStore } from '../stores/missions'
 import { useExpenseStore } from '../stores/expenses'
 import { useHrModules } from '../composables/useHrModules'
 import SkeletonLoader from './ui/SkeletonLoader.vue'
-import { MISSIONS_EXPENSES_ENABLED, RECRUITMENT_MODULE_ENABLED, JOB_DISTRIBUTION_UI_ENABLED, DEADLINES_MODULE_ENABLED, TIME_MODULE_ENABLED } from '../config/features'
+import { MISSIONS_EXPENSES_ENABLED, RECRUITMENT_MODULE_ENABLED, FORMATION_MODULE_ENABLED, JOB_DISTRIBUTION_UI_ENABLED, DEADLINES_MODULE_ENABLED, TIME_MODULE_ENABLED } from '../config/features'
 
 const { t }        = useI18n()
 const route        = useRoute()
 const { hrNavItems } = useHrModules()
 const auth         = useAuthStore()
+// Badge d'un lien du menu : notifications non lues qui menent a cet ecran.
+const notificationStore = useNotificationStore()
+notificationStore.ensureLoaded().catch(() => {})
+function unreadFor(href: string): number {
+  return notificationStore.notifications.filter(n => !n.read && n.href === href).length
+}
 const navStore     = useNavigationStore()
 const leaveStore   = useLeaveRequestStore()
 const missionStore = useMissionStore()

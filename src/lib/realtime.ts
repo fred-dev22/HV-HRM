@@ -7,6 +7,7 @@ import { useLeaveTransactionStore } from '../stores/leaveTransactions'
 import { useMissionStore } from '../stores/missions'
 import { useExpenseStore } from '../stores/expenses'
 import { useEmployeeStore } from '../stores/employees'
+import { useSessionStore, useEnrollmentStore, useCourseStore } from '../stores/training'
 import { usePositionStore } from '../stores/positions'
 import { useLeaveTypesStore } from '../stores/leaveTypes'
 import {
@@ -15,7 +16,7 @@ import {
   useDistributionStore,
 } from '../stores/recruitment'
 
-type DataDomain = 'leave' | 'mission' | 'expense' | 'employee' | 'leaveType' | 'recruitment'
+type DataDomain = 'leave' | 'mission' | 'expense' | 'employee' | 'leaveType' | 'recruitment' | 'training'
 
 // Permissions *_VOIR_EQUIPE / *_VOIR_TOUT / *_VALIDER — memes codes que les
 // @RequirePermission cote backend (leave/mission/expense controllers). On se
@@ -29,6 +30,7 @@ const PERMISSIONS: Record<DataDomain, { team: string; all: string; validate: str
   employee: null,
   leaveType: null,
   recruitment: null,
+  training: null,
 }
 
 // mine n'a aucune permission dediee cote backend (juste "les miennes") —
@@ -83,8 +85,8 @@ function refreshLeaveStore(store: ReturnType<typeof useLeaveRequestStore>) {
   }
 }
 
-// Ecrans qui se relisent eux-memes sur un evenement (ex. le planning global) : ils
-// s'inscrivent a l'ouverture et se desinscrivent a la fermeture.
+// Ecrans qui se relisent eux-memes sur un evenement (ex. l'espace employe
+// "Formations lancees") : ils s'inscrivent a l'ouverture et se desinscrivent a la fermeture.
 const domainListeners = new Map<string, Set<() => void>>()
 export function onDomainChanged(domain: string, fn: () => void): () => void {
   const set = domainListeners.get(domain) ?? new Set()
@@ -95,6 +97,7 @@ export function onDomainChanged(domain: string, fn: () => void): () => void {
 
 function refreshDomain(domain: DataDomain) {
   domainListeners.get(domain)?.forEach((fn) => fn())
+  if (domain === 'training') refreshTrainingDomain()
   if (domain === 'leave')    refreshLeaveStore(useLeaveRequestStore())
   if (domain === 'mission')  refreshWorkflowStore('mission', useMissionStore())
   if (domain === 'expense')  refreshWorkflowStore('expense', useExpenseStore())
@@ -137,6 +140,18 @@ function refreshDomain(domain: DataDomain) {
   // sans ce filtre, un simple "vues +1" sur une offre publique rechargerait
   // aussi bien les entretiens que le vivier de talents meme jamais ouverts.
   if (domain === 'recruitment') refreshRecruitmentDomain()
+}
+
+// Module Formation (cote RH) : les listes deja ouvertes se relisent en silence.
+function refreshTrainingDomain() {
+  const auth = useAuthStore()
+  if (!auth.hasPermission('FORMATION_ACCES')) return
+  const sessions = useSessionStore()
+  const enrollments = useEnrollmentStore()
+  const courses = useCourseStore()
+  if (sessions.items.length > 0) sessions.fetchAll().catch(() => {})
+  if (enrollments.items.length > 0) enrollments.fetchAll().catch(() => {})
+  if (courses.items.length > 0) courses.fetchAll().catch(() => {})
 }
 
 function refreshRecruitmentDomain() {
