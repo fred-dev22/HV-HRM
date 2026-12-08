@@ -2,8 +2,8 @@ import type { ImportConfig } from '../importTypes'
 
 export function buildCategoryImportConfig(): ImportConfig {
   return {
-    title: 'Catégories d\'employés',
-    intro: 'Importez plusieurs catégories en une fois. Chaque catégorie porte un paquet de permissions par défaut, configurable ensuite dans Classification.',
+    title: 'Profils d\'employés',
+    intro: 'Importez plusieurs profils en une fois. Chaque profil porte un paquet de permissions par défaut, configurable ensuite dans Classification.',
     createEndpoint: '/employee-categories',
     dependencies: [],
     columns: [

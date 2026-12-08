@@ -56,7 +56,7 @@ async function copyPassword() {
 
 async function submit() {
   if (!form.username.trim()) { error.value = "Le nom d'utilisateur est obligatoire"; return }
-  if (!form.employeeCategoryId) { error.value = 'La catégorie est obligatoire'; return }
+  if (!form.employeeCategoryId) { error.value = 'Le profil est obligatoire'; return }
   if (!props.employeeEmail) { error.value = "L'employé doit avoir un email pour créer un compte"; return }
   error.value = ''
   submitting.value = true
@@ -123,7 +123,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown, true))
               <input v-model="form.username" :class="cls.fieldInput" placeholder="prenom.nom@exemple.com" />
             </div>
             <div :class="cls.field">
-              <label :class="cls.fieldLabel">Catégorie *</label>
+              <label :class="cls.fieldLabel">Profil *</label>
               <select v-model="form.employeeCategoryId" :class="cls.fieldSelect">
                 <option value="">-- Choisir --</option>
                 <option v-for="c in categoryStore.categories" :key="c.id" :value="c.id">{{ c.name }}</option>

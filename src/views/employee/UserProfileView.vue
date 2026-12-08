@@ -125,7 +125,7 @@
                   <span class="text-[13px] text-foreground">{{ formatDate(employee?.hireDate) }}</span>
                 </div>
                 <div class="flex flex-col gap-0.5">
-                  <span :class="infoLabel">Catégorie</span>
+                  <span :class="infoLabel">Profil</span>
                   <span class="text-[13px] text-foreground">{{ categoryName }}</span>
                 </div>
               </div>

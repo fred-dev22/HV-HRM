@@ -183,7 +183,7 @@ async function submit() {
   if (!form.LastName.trim()) { error.value = 'Le nom est requis'; return }
   if (!form.BirthDate) { error.value = 'La date de naissance est requise'; return }
   if (!form.OrganizationUnitId) { error.value = "L'entité de rattachement est requise"; return }
-  if (!form.EmployeeCategoryId) { error.value = 'La catégorie est requise'; return }
+  if (!form.EmployeeCategoryId) { error.value = 'Le profil est requis'; return }
   error.value = ''
   try {
     if (props.mode === 'contract') {
@@ -290,7 +290,7 @@ async function submit() {
                 </select>
               </div>
               <div :class="cls.field">
-                <label :class="cls.fieldLabel">Catégorie <span class="text-danger">*</span></label>
+                <label :class="cls.fieldLabel">Profil <span class="text-danger">*</span></label>
                 <select v-model="form.EmployeeCategoryId" :class="cls.fieldSelect">
                   <option value="">-- Choisir --</option>
                   <option v-for="c in categoryStore.categories" :key="c.id" :value="c.id">{{ c.name }}</option>

@@ -46,7 +46,7 @@ export function buildEmployeeImportConfig(): ImportConfig {
 
   return {
     title: 'Employés',
-    intro: 'Importez plusieurs employés en une fois. Chaque employé doit être rattaché à une entité déjà existante. Le poste et la catégorie sont facultatifs mais doivent aussi déjà exister si vous les renseignez.',
+    intro: 'Importez plusieurs employés en une fois. Chaque employé doit être rattaché à une entité déjà existante. Le poste et le profil sont facultatifs mais doivent aussi déjà exister si vous les renseignez.',
     createEndpoint: '/employees',
     dependencies: [
       {
@@ -62,7 +62,7 @@ export function buildEmployeeImportConfig(): ImportConfig {
         required: false,
       },
       {
-        label: 'Des catégories existent (facultatif, mais nécessaire si vous voulez affecter une catégorie)',
+        label: 'Des profils existent (facultatif, mais nécessaire si vous voulez affecter un profil)',
         ok: () => categoryStore.categories.length > 0,
         routeTo: { name: 'hr-config-classification', query: { tab: 'category' } },
         required: false,
@@ -103,7 +103,7 @@ export function buildEmployeeImportConfig(): ImportConfig {
           .map(p => ({ value: p.id, label: `${p.title} (${p.capacity - p.occupiedCount}/${p.capacity} places)`, code: p.code })),
       },
       {
-        key: 'EmployeeCategoryId', csvHeader: 'Code catégorie', label: 'Catégorie', required: false, type: 'select', sample: '',
+        key: 'EmployeeCategoryId', csvHeader: 'Code profil', label: 'Profil', required: false, type: 'select', sample: '',
         options: () => categoryStore.categories.map(c => ({ value: c.id, label: c.name, code: c.code })),
       },
       { key: 'Status', csvHeader: 'Statut', label: 'Statut', required: true, type: 'select', sample: 'Actif', options: () => STATUS_OPTIONS },
@@ -124,7 +124,7 @@ export function buildEmployeeImportConfig(): ImportConfig {
       {
         Matricule: '', Prénom: 'Jean', Nom: 'Rakoto', Genre: 'Homme', 'Date de naissance': '1990-05-12', 'Situation matrimoniale': 'Célibataire',
         'Type de pièce': 'CIN', 'Numéro de pièce': '', Email: 'jean.rakoto@exemple.com', 'Téléphone mobile': '',
-        'Type de contrat': 'CDI', "Date d'embauche": '2024-01-15', 'Code entité': 'DG', 'Code poste': '', 'Code catégorie': '', Statut: 'Actif', 'Expatrié': 'non',
+        'Type de contrat': 'CDI', "Date d'embauche": '2024-01-15', 'Code entité': 'DG', 'Code poste': '', 'Code profil': '', Statut: 'Actif', 'Expatrié': 'non',
         'Créer un compte': 'non',
       },
       {
@@ -133,19 +133,19 @@ export function buildEmployeeImportConfig(): ImportConfig {
         // coche : montre aux RH que ce champ existe et comment le remplir.
         Matricule: 'RH-2023-011', Prénom: 'Marie', Nom: 'Andria', Genre: 'Femme', 'Date de naissance': '1988-11-03', 'Situation matrimoniale': "Marié(e)",
         'Type de pièce': 'CIN', 'Numéro de pièce': '', Email: 'marie.andria@exemple.com', 'Téléphone mobile': '',
-        'Type de contrat': 'CDI', "Date d'embauche": '2023-06-01', 'Code entité': 'DG', 'Code poste': '', 'Code catégorie': 'EMPLOYE', Statut: 'Actif', 'Expatrié': 'oui',
-        // Categorie obligatoire des que "Créer un compte" est coche (voir
+        'Type de contrat': 'CDI', "Date d'embauche": '2023-06-01', 'Code entité': 'DG', 'Code poste': '', 'Code profil': 'EMPLOYE', Statut: 'Actif', 'Expatrié': 'oui',
+        // Profil obligatoire des que "Créer un compte" est coche (voir
         // rowValidation plus bas) — 'EMPLOYE' existe dans le seed par defaut.
         'Créer un compte': 'oui',
       },
     ],
-    // "Créer un compte" a besoin d'une catégorie (elle determine les
+    // "Créer un compte" a besoin d'un profil (elle determine les
     // permissions du compte, voir onRowCreated) — sans ça, le compte est
     // silencieusement ignoré côté onRowCreated. Signalé ici pour que
     // l'utilisateur le voie avant de lancer l'import plutôt qu'après coup.
     rowValidation(row) {
       if (row.extra.createAccount && !row.values.EmployeeCategoryId) {
-        return 'Catégorie requise pour créer un compte utilisateur'
+        return 'Profil requis pour créer un compte utilisateur'
       }
       return undefined
     },
@@ -158,7 +158,7 @@ export function buildEmployeeImportConfig(): ImportConfig {
       if (!extra.createAccount) return
       const email = created.Email as string | undefined
       const categoryId = created.EmployeeCategoryId as string | undefined
-      if (!categoryId) throw new Error('Compte non créé : catégorie manquante')
+      if (!categoryId) throw new Error('Compte non créé : profil manquant')
       if (!email) throw new Error('Compte non créé : email manquant')
       const { data } = await api.post('/users', {
         Username: email,

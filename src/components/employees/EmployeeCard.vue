@@ -481,7 +481,7 @@ async function deletePermanently() {
             <div v-else :class="readBox">{{ current.entityName || '-' }}</div>
           </div>
           <div :class="cls.field">
-            <label :class="cls.fieldLabel">Catégorie</label>
+            <label :class="cls.fieldLabel">Profil</label>
             <select v-if="isEditMode" v-model="form.employeeCategoryId" :class="cls.fieldSelect">
               <option value="">-- Aucune --</option>
               <option v-for="c in categoryStore.categories" :key="c.id" :value="c.id">{{ c.name }}</option>
@@ -595,7 +595,7 @@ async function deletePermanently() {
         <!-- Permissions individuelles du compte -->
         <FormSection v-if="current.hasAccount && auth.hasPermission('EMPLOYE_PERMISSION_GERER')" title="Permissions individuelles">
           <p class="text-[11px] text-muted-foreground -mt-1 mb-2">
-            Ajoutées/retirées indépendamment de la catégorie de l'employé. Un changement ici n'affecte que ce compte.
+            Ajoutées/retirées indépendamment du profil de l'employé. Un changement ici n'affecte que ce compte.
           </p>
           <div v-if="loadingPermissions" class="text-[13px] text-muted-foreground italic px-1 py-2">Chargement…</div>
           <div v-else class="flex flex-col gap-3 max-h-[280px] overflow-auto pr-1">

@@ -69,9 +69,9 @@ export interface ScheduleLookups {
 // Verifie une ligne : portee, cible retrouvee, jours reconnus, heures coherentes.
 export function validateScheduleRow(row: ParsedRow, lookups: ScheduleLookups): string | undefined {
   const scope = row.values.Scope
-  if (!scope) return 'Choisissez la portée : Global, Catégorie ou Employé.'
+  if (!scope) return 'Choisissez la portée : Global, Profil ou Employé.'
   const target = (row.values.Target ?? '').trim()
-  if (scope === 'category' && !lookups.findCategoryId(target)) return target ? `Aucune catégorie avec le code « ${target} ». Indiquez le code, pas le nom.` : 'Indiquez le code de la catégorie dans la colonne Cible.'
+  if (scope === 'category' && !lookups.findCategoryId(target)) return target ? `Aucun profil avec le code « ${target} ». Indiquez le code, pas le nom.` : 'Indiquez le code du profil dans la colonne Cible.'
   if (scope === 'employee' && !lookups.findEmployeeId(target)) return target ? `Aucun employé avec le matricule « ${target} ». Indiquez le matricule, pas le nom.` : "Indiquez le matricule de l'employé dans la colonne Cible."
   if (!parseDays(row.values.Days)) return 'Jours non reconnus. Exemples : Lundi-Vendredi, Samedi, Lundi, Mercredi, Tous.'
 
@@ -117,20 +117,20 @@ export function buildScheduleImportConfig(): ImportConfig {
 
   return {
     title: 'Horaires de travail',
-    intro: "Importez les horaires du calendrier global, d'une catégorie ou d'un employé. La colonne Cible contient le code de la catégorie ou le matricule de l'employé (jamais le nom). Chaque ligne donne des jours (Lundi-Vendredi, Samedi, Lundi, Mercredi, Tous), l'heure de début et de fin, et une pause facultative. Laissez Début et Fin vides pour un jour de repos. Le calendrier d'une catégorie ou d'un employé est créé s'il n'existe pas ; sinon seuls les jours indiqués changent.",
+    intro: "Importez les horaires du calendrier global, d'un profil ou d'un employé. La colonne Cible contient le code du profil ou le matricule de l'employé (jamais le nom). Chaque ligne donne des jours (Lundi-Vendredi, Samedi, Lundi, Mercredi, Tous), l'heure de début et de fin, et une pause facultative. Laissez Début et Fin vides pour un jour de repos. Le calendrier d'un profil ou d'un employé est créé s'il n'existe pas ; sinon seuls les jours indiqués changent.",
     acceptExcel: true,
     createEndpoint: '/calendars/import-schedule',
     dependencies: [],
     columns: [
       {
-        key: 'Scope', csvHeader: 'Portée', label: 'Portée', required: true, type: 'select', sample: 'Catégorie',
+        key: 'Scope', csvHeader: 'Portée', label: 'Portée', required: true, type: 'select', sample: 'Profil',
         options: () => [
           { value: 'global', label: 'Global', code: 'global' },
-          { value: 'category', label: 'Catégorie', code: 'category' },
+          { value: 'category', label: 'Profil', code: 'category' },
           { value: 'employee', label: 'Employé', code: 'employee' },
         ],
       },
-      { key: 'Target', csvHeader: 'Cible', label: 'Cible (code catégorie ou matricule)', required: false, type: 'text', sample: 'PROD' },
+      { key: 'Target', csvHeader: 'Cible', label: 'Cible (code profil ou matricule)', required: false, type: 'text', sample: 'PROD' },
       { key: 'Days', csvHeader: 'Jours', label: 'Jours', required: true, type: 'text', sample: 'Lundi-Vendredi' },
       { key: 'StartTime', csvHeader: 'Début', label: 'Début (HH:mm)', required: false, type: 'text', sample: '08:00' },
       { key: 'EndTime', csvHeader: 'Fin', label: 'Fin (HH:mm)', required: false, type: 'text', sample: '17:00' },
@@ -139,7 +139,7 @@ export function buildScheduleImportConfig(): ImportConfig {
     ],
     sampleRows: [
       { 'Portée': 'Global', Cible: '', Jours: 'Lundi-Vendredi', 'Début': '08:00', Fin: '17:00', 'Début pause': '12:00', 'Fin pause': '13:00' },
-      { 'Portée': 'Catégorie', Cible: 'PROD', Jours: 'Lundi-Vendredi', 'Début': '07:00', Fin: '16:00', 'Début pause': '12:00', 'Fin pause': '13:00' },
+      { 'Portée': 'Profil', Cible: 'PROD', Jours: 'Lundi-Vendredi', 'Début': '07:00', Fin: '16:00', 'Début pause': '12:00', 'Fin pause': '13:00' },
       { 'Portée': 'Global', Cible: '', Jours: 'Samedi', 'Début': '08:00', Fin: '12:00', 'Début pause': '', 'Fin pause': '' },
       { 'Portée': 'Global', Cible: '', Jours: 'Dimanche', 'Début': '', Fin: '', 'Début pause': '', 'Fin pause': '' },
       { 'Portée': 'Employé', Cible: 'EMP001', Jours: 'Lundi-Jeudi', 'Début': '07:00', Fin: '15:00', 'Début pause': '', 'Fin pause': '' },

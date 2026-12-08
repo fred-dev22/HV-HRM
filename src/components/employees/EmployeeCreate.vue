@@ -182,7 +182,7 @@ function validate(): boolean {
   if (!form.firstName.trim()) { error.value = 'Prénom requis'; return false }
   if (!form.lastName.trim()) { error.value = 'Nom requis'; return false }
   if (!form.entityId) { error.value = 'Entité requise'; return false }
-  if (!form.employeeCategoryId) { error.value = 'Catégorie requise'; return false }
+  if (!form.employeeCategoryId) { error.value = 'Profil requis'; return false }
   if (!form.contractType) { error.value = 'Type de contrat requis'; return false }
   if (!form.hireDate) { error.value = 'Date d\'embauche requise'; return false }
   if (!form.gender) { error.value = 'Genre requis'; return false }
@@ -357,7 +357,7 @@ async function create() {
               />
             </div>
             <div :class="cls.field">
-              <label :class="cls.fieldLabel">Catégorie <span class="text-danger">*</span></label>
+              <label :class="cls.fieldLabel">Profil <span class="text-danger">*</span></label>
               <select v-model="form.employeeCategoryId" :class="cls.fieldSelect">
                 <option value="">-- Choisir --</option>
                 <option v-for="c in categoryStore.categories" :key="c.id" :value="c.id">{{ c.name }}</option>

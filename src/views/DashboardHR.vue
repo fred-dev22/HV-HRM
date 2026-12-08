@@ -279,7 +279,7 @@ function closeTour() {
   router.replace({ query: {} })
 }
 const TOUR_STEPS: TourStep[] = [
-  { target: '[data-tour="config"]', title: 'Configuration', description: "Gérez ici le calendrier et les jours fériés, ainsi que la Classification (catégories, métiers et postes de l'entreprise)." },
+  { target: '[data-tour="config"]', title: 'Configuration', description: "Gérez ici le calendrier et les jours fériés, ainsi que la Classification (profils, métiers et postes de l'entreprise)." },
   { target: '[data-tour="management"]', title: 'Employés et entités', description: 'Créez et gérez vos employés et entités depuis cette section.' },
   { target: '[data-tour="absences"]', title: "Demandes d'absence", description: "Suivez et validez les demandes de congé de votre équipe, et consultez les soldes." },
 ]

@@ -64,9 +64,9 @@
         </select>
       </div>
       <div :class="L.fpField">
-        <label :class="L.fpFieldLabel">Catégorie</label>
+        <label :class="L.fpFieldLabel">Profil</label>
         <select v-model="fCategory" :class="L.fpSelect">
-          <option value="">Catégorie</option>
+          <option value="">Profil</option>
           <option v-for="c in categoryStore.categories" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
       </div>
@@ -111,7 +111,7 @@
         <div><StatusPill :status="item.status" /></div>
         <div class="grid grid-cols-2 gap-2 text-[12px]">
           <div><div class="text-muted-foreground text-[11px]">Matricule</div>{{ item.code }}</div>
-          <div><div class="text-muted-foreground text-[11px]">Catégorie</div>{{ categoryName(item.employeeCategoryId) }}</div>
+          <div><div class="text-muted-foreground text-[11px]">Profil</div>{{ categoryName(item.employeeCategoryId) }}</div>
           <div><div class="text-muted-foreground text-[11px]">Entité</div>{{ item.entityName || '-' }}</div>
           <div><div class="text-muted-foreground text-[11px]">Contrat</div>{{ item.contractType }}</div>
           <div><div class="text-muted-foreground text-[11px]">Embauche</div>{{ formatDate(item.hireDate) }}</div>
@@ -235,7 +235,7 @@ const columns = computed<ListColumn[]>(() => [
   { key: 'employee', label: t('employee.col_employee'), sortable: true, width: 230 },
   { key: 'jobTitle', label: t('employee.col_job_title'), sortable: true, width: 160 },
   { key: 'entityName', label: t('employee.col_entity'), sortable: true, width: 160 },
-  { key: 'category', label: 'Catégorie', width: 150 },
+  { key: 'category', label: 'Profil', width: 150 },
   { key: 'contractType', label: t('employee.col_contract'), width: 110 },
   { key: 'hireDate', label: t('employee.col_hire_date'), sortable: true, width: 130 },
   { key: 'status', label: t('employee.col_status'), width: 120 },
@@ -291,7 +291,7 @@ const exportSources = computed<ExportSource[]>(() => [
   { key: 'entityCode', label: "Code de l'entité", get: (e: Employee) => entityStore.getEntityById(e.entityId ?? '')?.code ?? '' },
   { key: 'entity', label: 'Entité', get: (e: Employee) => e.entityName ?? '' },
   { key: 'jobTitle', label: 'Poste', get: (e: Employee) => e.jobTitle ?? '' },
-  { key: 'category', label: 'Catégorie', get: (e: Employee) => (categoryName(e.employeeCategoryId) === '-' ? '' : categoryName(e.employeeCategoryId)) },
+  { key: 'category', label: 'Profil', get: (e: Employee) => (categoryName(e.employeeCategoryId) === '-' ? '' : categoryName(e.employeeCategoryId)) },
   { key: 'contract', label: 'Contrat', get: (e: Employee) => e.contractType },
   { key: 'hireDate', label: "Date d'embauche", get: (e: Employee) => exportDate(e.hireDate) },
   { key: 'status', label: 'Statut', get: (e: Employee) => EXPORT_STATUS_LABELS[e.status] ?? e.status },

@@ -19,6 +19,7 @@ const CATEGORY_NAME_TO_USER_ROLE: Record<string, UserRole> = {
   'Manager': 'validator',
   'Technicien': 'employee',
   'Admin RH': 'hr_admin',
+  'RH': 'hr_admin',
   'Directeur RH': 'hr_director',
 }
 

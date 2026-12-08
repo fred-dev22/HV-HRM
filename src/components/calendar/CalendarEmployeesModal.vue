@@ -21,7 +21,7 @@
                 <dd class="text-foreground">{{ line.hours }}</dd>
               </template>
             </dl>
-            <p class="text-[12px] text-muted-foreground mt-2">Chaque employé coché reçoit ces horaires en propre : ils passent avant ceux de sa catégorie et le calendrier global, pour le module Temps de travail.</p>
+            <p class="text-[12px] text-muted-foreground mt-2">Chaque employé coché reçoit ces horaires en propre : ils passent avant ceux de son profil et le calendrier global, pour le module Temps de travail.</p>
           </FormSection>
 
           <FormSection title="Employés">

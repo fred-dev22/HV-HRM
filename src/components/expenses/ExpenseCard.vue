@@ -420,7 +420,7 @@ async function deletePermanently() {
         <div v-if="(isEditMode ? editOverCeilingLines : readOverCeilingLines).length > 0" :class="cls.fieldErrorBlock" class="mt-3">
           <CircleAlert class="w-3.5 h-3.5 shrink-0" />
           <span>
-            Plafond dépassé pour la catégorie du bénéficiaire :
+            Plafond dépassé pour le profil du bénéficiaire :
             <template v-for="(l, i) in (isEditMode ? editOverCeilingLines : readOverCeilingLines)" :key="i">{{ i > 0 ? ', ' : '' }}{{ expenseTypeName(l.expenseTypeId) }} ({{ fmt(l.amount) }} MGA, plafond {{ fmt(lineCeiling(l)?.maxAmount ?? 0) }} MGA)</template>.
           </span>
         </div>

@@ -327,7 +327,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       pendingEmployeeId.value = null
       return false
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Impossible de charger le calendrier de cette catégorie')
+      error.value = getApiErrorMessage(err, 'Impossible de charger le calendrier de ce profil')
       throw err
     } finally {
       loading.value = false

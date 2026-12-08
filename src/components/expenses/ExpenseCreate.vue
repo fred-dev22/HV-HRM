@@ -196,7 +196,7 @@ const cellInput = 'w-full h-8 px-2 border border-border rounded bg-card text-xs 
             <UserAvatar :name="selectedEmployee.name" size="sm" />
             <div>
               <div class="text-[13px] font-medium text-foreground">{{ selectedEmployee.name }}</div>
-              <div class="text-[11px] text-muted-foreground">{{ selectedEmployee.categoryName || 'Sans catégorie' }}</div>
+              <div class="text-[11px] text-muted-foreground">{{ selectedEmployee.categoryName || 'Sans profil' }}</div>
             </div>
           </div>
           <div class="grid grid-cols-2 gap-x-6 gap-y-4 max-sm:grid-cols-1 mt-4">
@@ -261,7 +261,7 @@ const cellInput = 'w-full h-8 px-2 border border-border rounded bg-card text-xs 
           <div v-if="overCeilingLines.length > 0" :class="cls.fieldErrorBlock">
             <CircleAlert class="w-3.5 h-3.5 shrink-0" />
             <span>
-              Plafond dépassé pour la catégorie du bénéficiaire :
+              Plafond dépassé pour le profil du bénéficiaire :
               <template v-for="(l, i) in overCeilingLines" :key="i">{{ i > 0 ? ', ' : '' }}{{ missionConfigStore.expenseTypes.find(t => t.id === l.expenseTypeId)?.name }} ({{ fmt(l.amount) }} MGA, plafond {{ fmt(lineCeiling(l)?.maxAmount ?? 0) }} MGA)</template>.
               La soumission reste possible, le validateur en sera informé.
             </span>

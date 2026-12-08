@@ -79,7 +79,7 @@
                   · {{ calendarStore.formatMinutes(calendarStore.weeklyMinutes) }} par semaine
                 </div>
                 <p class="text-[12px] text-muted-foreground -mt-1">
-                  Vous pourrez définir un calendrier différent par catégorie d'employés plus tard, dans Configuration &gt; Calendrier.
+                  Vous pourrez définir un calendrier différent par profil d'employés plus tard, dans Configuration &gt; Calendrier.
                 </p>
               </div>
               <p v-if="companyError" class="px-7 text-xs text-danger">{{ companyError }}</p>

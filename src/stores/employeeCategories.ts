@@ -79,7 +79,7 @@ export const useEmployeeCategoryStore = defineStore('employeeCategories', () => 
       categories.value = data.map(mapCategory)
       loadedFetches.add('fetchAll')
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Impossible de charger les catégories')
+      error.value = getApiErrorMessage(err, 'Impossible de charger les profils')
       throw err
     } finally {
       loading.value = false
@@ -88,7 +88,7 @@ export const useEmployeeCategoryStore = defineStore('employeeCategories', () => 
 
   async function createCategory(payload: { code: string; name: string; description?: string; isActive?: boolean }) {
     error.value = null
-    return withToast('Création de la catégorie en cours…', async () => {
+    return withToast('Création du profil en cours…', async () => {
       try {
         const { data } = await api.post<BackendEmployeeCategory>('/employee-categories', {
           Code: payload.code, Name: payload.name, Description: payload.description || undefined, IsActive: payload.isActive ?? true,
@@ -97,10 +97,10 @@ export const useEmployeeCategoryStore = defineStore('employeeCategories', () => 
         categories.value.push(mapped)
         return mapped
       } catch (err) {
-        error.value = getApiErrorMessage(err, 'Impossible de créer la catégorie')
+        error.value = getApiErrorMessage(err, 'Impossible de créer le profil')
         throw err
       }
-    }, () => error.value ?? 'Impossible de créer la catégorie')
+    }, () => error.value ?? 'Impossible de créer le profil')
   }
 
   async function updateCategory(id: string, payload: { code?: string; name?: string; description?: string; isActive?: boolean }) {
@@ -118,10 +118,10 @@ export const useEmployeeCategoryStore = defineStore('employeeCategories', () => 
         if (idx !== -1) categories.value[idx] = mapped
         return mapped
       } catch (err) {
-        error.value = getApiErrorMessage(err, 'Impossible de mettre à jour la catégorie')
+        error.value = getApiErrorMessage(err, 'Impossible de mettre à jour le profil')
         throw err
       }
-    }, () => error.value ?? 'Impossible de mettre à jour la catégorie')
+    }, () => error.value ?? 'Impossible de mettre à jour le profil')
   }
 
   async function deleteCategory(id: string) {
@@ -131,10 +131,10 @@ export const useEmployeeCategoryStore = defineStore('employeeCategories', () => 
         await api.delete(`/employee-categories/${id}`)
         categories.value = categories.value.filter(c => c.id !== id)
       } catch (err) {
-        error.value = getApiErrorMessage(err, 'Impossible de supprimer la catégorie')
+        error.value = getApiErrorMessage(err, 'Impossible de supprimer le profil')
         throw err
       }
-    }, () => error.value ?? 'Impossible de supprimer la catégorie')
+    }, () => error.value ?? 'Impossible de supprimer le profil')
   }
 
   // Le gabarit CategoryPermission n'est JAMAIS relu pour les comptes deja

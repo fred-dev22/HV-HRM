@@ -4,7 +4,7 @@
     <!-- En-tête -->
     <div>
       <h1 class="text-xl font-bold text-foreground">Classification</h1>
-      <p class="text-[13px] text-muted-foreground mt-0.5">Catégories, métiers et postes : la structure qui classe chaque employé et détermine ses permissions et son taux de frais</p>
+      <p class="text-[13px] text-muted-foreground mt-0.5">Profils, métiers et postes : la structure qui classe chaque employé et détermine ses permissions et son taux de frais</p>
     </div>
 
     <!-- Onglets -->
@@ -26,7 +26,7 @@
             <Upload class="w-4 h-4" /> Importer
           </button>
           <button :class="L.btnPrimary" @click="openAddCat">
-            <Plus class="w-4 h-4" /> Ajouter une catégorie
+            <Plus class="w-4 h-4" /> Ajouter un profil
           </button>
         </div>
       </div>
@@ -53,7 +53,7 @@
             </div>
           </template>
         </DataTable>
-        <p v-if="catStore.categories.length === 0" class="text-center p-6 text-muted-foreground italic text-sm">Aucune catégorie configurée</p>
+        <p v-if="catStore.categories.length === 0" class="text-center p-6 text-muted-foreground italic text-sm">Aucun profil configuré</p>
       </div>
     </template>
 
@@ -136,8 +136,8 @@
   <!-- ── Modal Catégorie (Code/Libellé) ── -->
   <CreateModalShell
     v-if="showCatModal"
-    :title="editingCatId ? 'Modifier la catégorie' : 'Nouvelle catégorie'"
-    :banner-label="editingCatId ? 'Modifier la catégorie' : 'Nouvelle catégorie'"
+    :title="editingCatId ? 'Modifier le profil' : 'Nouveau profil'"
+    :banner-label="editingCatId ? 'Modifier le profil' : 'Nouveau profil'"
     :create-label="editingCatId ? 'Enregistrer' : 'Ajouter'"
     :save-error="catError"
     @close="showCatModal = false"
@@ -158,7 +158,7 @@
               </div>
               <div :class="cls.field">
                 <label :class="cls.fieldLabel">Description</label>
-                <textarea v-model="catForm.description" :class="cls.fieldTextarea" rows="3" placeholder="Description de la catégorie (optionnel)…"></textarea>
+                <textarea v-model="catForm.description" :class="cls.fieldTextarea" rows="3" placeholder="Description du profil (optionnel)…"></textarea>
               </div>
               <div class="flex items-center justify-between">
                 <span :class="cls.fieldLabel">Actif</span>
@@ -189,7 +189,7 @@
           <div class="flex items-start gap-2.5 bg-warning-bg border-l-4 border-warning px-4 py-3 text-[12.5px] text-foreground leading-relaxed rounded-md mb-4">
             <TriangleAlert class="w-4 h-4 text-warning shrink-0 mt-px" />
             <span>
-              Ces modifications s'appliquent <strong>uniquement aux prochains comptes créés</strong> dans cette catégorie.
+              Ces modifications s'appliquent <strong>uniquement aux prochains comptes créés</strong> dans ce profil.
               Les comptes déjà créés ne sont <strong>jamais</strong> modifiés automatiquement. Retirez ou ajoutez un droit individuellement depuis la fiche de l'employé concerné.
             </span>
           </div>
@@ -350,7 +350,7 @@ const iconBtn = 'w-7 h-7 flex items-center justify-center border-0 rounded-md bg
 
 // ── Onglets — Catégorie d'abord, puis Métier, puis Poste (voir decision du 29/07) ──
 const TABS = [
-  { key: 'category' as const, label: 'Catégorie' },
+  { key: 'category' as const, label: 'Profil' },
   { key: 'job' as const, label: 'Métier' },
   { key: 'position' as const, label: 'Poste' },
 ]
@@ -372,7 +372,6 @@ permStore.fetchAll().catch(() => {})
 const catColumns = [
   { key: 'code',          label: 'Code',         width: '100px' },
   { key: 'name',          label: 'Libellé' },
-  { key: 'permissions',   label: 'Permissions',  width: '130px' },
   { key: 'employeeCount', label: 'Employés',     width: '100px' },
   { key: 'isActive',      label: 'Statut',       width: '90px', align: 'center' as const },
   { key: 'actions',       label: 'Actions',      width: '110px', align: 'center' as const },
@@ -418,7 +417,7 @@ async function saveCat() {
   }
 }
 async function removeCat(category: EmployeeCategory) {
-  if (!(await confirmDialog(`Supprimer la catégorie « ${category.name} » ?`))) return
+  if (!(await confirmDialog(`Supprimer le profil « ${category.name} » ?`))) return
   try {
     await catStore.deleteCategory(category.id)
   } catch {

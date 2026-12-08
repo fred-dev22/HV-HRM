@@ -68,7 +68,7 @@
                   <Globe class="w-3.5 h-3.5" /> Global (par défaut)
                 </button>
                 <button :class="[scopeBtn, scope === 'category' && scopeActive]" @click="selectCategoryScope">
-                  <Tag class="w-3.5 h-3.5" /> Par catégorie
+                  <Tag class="w-3.5 h-3.5" /> Par profil
                 </button>
                 <button :class="[scopeBtn, scope === 'employee' && scopeActive]" @click="selectEmployeeScope">
                   <User class="w-3.5 h-3.5" /> Par employé
@@ -81,7 +81,7 @@
                   :disabled="categoryStore.loading"
                   @change="onCategoryChange"
                 >
-                  <option v-if="categoryStore.loading" value="" disabled>Chargement des catégories…</option>
+                  <option v-if="categoryStore.loading" value="" disabled>Chargement des profils…</option>
                   <option v-for="c in categoryStore.categories" :key="c.id" :value="c.id">
                     {{ c.name }} {{ categoryHasDedicatedCalendar(c.id) ? '(calendrier dédié)' : '(suit le calendrier global)' }}
                   </option>
@@ -96,16 +96,16 @@
                    :class="scope === 'global' ? 'bg-success-bg text-success border border-success/30' : 'bg-tint text-primary border border-primary/30'">
                 <component :is="scope === 'global' ? Globe : scope === 'employee' ? User : Tag" class="w-4 h-4 shrink-0" />
                 <span v-if="scope === 'global'">Portée actuelle : <strong>Calendrier global</strong> (s'applique à tous les employés sans calendrier dédié)</span>
-                <span v-else-if="scope === 'employee'">Portée actuelle : employé <strong>{{ selectedEmployeeName }}</strong> ({{ currentEmployeeDedicatedId ? 'calendrier dédié' : 'suit encore son calendrier de catégorie ou le global' }})</span>
-                <span v-else-if="selectedCategoryId">Portée actuelle : catégorie <strong>{{ selectedCategoryName }}</strong> ({{ currentCategoryDedicatedId ? 'calendrier dédié' : 'suit encore le calendrier global' }})</span>
-                <span v-else-if="categoryStore.loading">Chargement des catégories…</span>
-                <span v-else>Aucune catégorie configurée. Créez-en une dans Classification pour lui définir un calendrier dédié.</span>
+                <span v-else-if="scope === 'employee'">Portée actuelle : employé <strong>{{ selectedEmployeeName }}</strong> ({{ currentEmployeeDedicatedId ? 'calendrier dédié' : 'suit encore son calendrier de profil ou le global' }})</span>
+                <span v-else-if="selectedCategoryId">Portée actuelle : profil <strong>{{ selectedCategoryName }}</strong> ({{ currentCategoryDedicatedId ? 'calendrier dédié' : 'suit encore le calendrier global' }})</span>
+                <span v-else-if="categoryStore.loading">Chargement des profils…</span>
+                <span v-else>Aucun profil configuré. Créez-en un dans Classification pour lui définir un calendrier dédié.</span>
               </div>
 
               <div v-if="scope === 'employee' && selectedEmployeeId" class="flex items-center gap-2 mt-2 px-3.5 py-2.5 rounded-lg bg-background border border-border text-[12.5px] text-foreground">
                 <Info class="w-4 h-4 text-muted-foreground shrink-0" />
                 <template v-if="currentEmployeeDedicatedId">
-                  <span class="flex-1">Ce calendrier s'applique uniquement à <strong>{{ selectedEmployeeName }}</strong> et prime sur celui de sa catégorie (utilisé par le module Temps de travail).</span>
+                  <span class="flex-1">Ce calendrier s'applique uniquement à <strong>{{ selectedEmployeeName }}</strong> et prime sur celui de son profil (utilisé par le module Temps de travail).</span>
                   <button class="text-[12px] font-medium text-danger underline shrink-0 bg-transparent border-0 cursor-pointer" @click="deleteEmployeeCalendar">
                     Supprimer ce calendrier dédié
                   </button>
@@ -118,14 +118,14 @@
               <div v-if="scope === 'category' && selectedCategoryId" class="flex items-center gap-2 mt-2 px-3.5 py-2.5 rounded-lg bg-background border border-border text-[12.5px] text-foreground">
                 <Info class="w-4 h-4 text-muted-foreground shrink-0" />
                 <template v-if="currentCategoryDedicatedId">
-                  <span class="flex-1">Ce calendrier s'applique uniquement aux employés de la catégorie <strong>{{ selectedCategoryName }}</strong>.</span>
+                  <span class="flex-1">Ce calendrier s'applique uniquement aux employés du profil <strong>{{ selectedCategoryName }}</strong>.</span>
                   <button class="text-[12px] font-medium text-danger underline shrink-0 bg-transparent border-0 cursor-pointer" @click="deleteDedicatedCalendar">
                     Supprimer ce calendrier dédié
                   </button>
                 </template>
                 <span v-else class="flex-1">
                   Aucun calendrier dédié pour <strong>{{ selectedCategoryName }}</strong>, ces employés suivent le calendrier global.
-                  Modifiez les jours ci-dessous puis enregistrez pour créer un calendrier spécifique à cette catégorie.
+                  Modifiez les jours ci-dessous puis enregistrez pour créer un calendrier spécifique à ce profil.
                 </span>
               </div>
             </div>
@@ -683,7 +683,7 @@ async function onEmployeeChange() {
 async function deleteEmployeeCalendar() {
   const id = currentEmployeeDedicatedId.value
   if (!id || !selectedEmployeeId.value) return
-  if (!(await confirmDialog(`Supprimer le calendrier dédié à "${selectedEmployeeName.value}" ? Il suivra de nouveau le calendrier de sa catégorie ou le global.`))) return
+  if (!(await confirmDialog(`Supprimer le calendrier dédié à "${selectedEmployeeName.value}" ? Il suivra de nouveau le calendrier de son profil ou le global.`))) return
   try {
     await calendarStore.deleteEmployeeCalendar(id, selectedEmployeeId.value)
     refreshConfiguredEmployeeCalendars()
