@@ -8,7 +8,7 @@
     </div>
 
     <div class="orgchart-body" @click="closeEntityPeek">
-      <Vue3OrgChart v-if="store.orgChartEntities.length" :data="store.orgChartEntities">
+      <Vue3OrgChart v-if="store.orgChartEntities.length" :key="chartKey" :data="store.orgChartEntities">
         <template #node="{ item, children, open, toggleChildren }">
           <div
             class="org-node"
@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import { inject } from 'vue'
+import { computed, inject } from 'vue'
 import { useRouter } from 'vue-router'
 import { Vue3OrgChart } from 'vue3-org-chart'
 import 'vue3-org-chart/dist/style.css'
@@ -70,6 +70,13 @@ import StatusPill from './ui/StatusPill.vue'
 const store   = useEntityStore()
 const navStore = useNavigationStore()
 const router   = useRouter()
+
+// Le composant tiers calcule sa mise en page une seule fois : sans cette cle, une
+// entite creee/modifiee n'apparait qu'apres avoir quitte puis rouvert l'onglet.
+// La cle change des que les donnees affichees changent, ce qui le reconstruit.
+const chartKey = computed(() =>
+  JSON.stringify(store.orgChartEntities.map(e => [e.id, e.name, e.parentId, e.status, e.responsibleName, e.headcount])),
+)
 
 // Quand rendu dans EntityListView, ouvre l'aperçu rapide via le provide ;
 // sinon, navigation vers la page de détail (fallback).

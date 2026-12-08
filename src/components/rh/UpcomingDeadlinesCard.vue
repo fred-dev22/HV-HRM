@@ -1,5 +1,6 @@
 <template>
-  <div :class="card">
+  <!-- Masque tant qu'il n'y a aucune echeance (le chargement se fait quand meme). -->
+  <div v-if="store.items.length > 0" :class="card">
     <div :class="cardHeader">
       <div :class="cardTitle">
         <CalendarClock class="w-4 h-4 text-primary" />
@@ -11,11 +12,7 @@
       <RouterLink :to="{ name: 'hr-deadlines' }" class="text-xs text-info no-underline cursor-pointer">Tout voir</RouterLink>
     </div>
 
-    <div v-if="store.loading" class="py-6 text-center text-[13px] text-muted-foreground">Chargement...</div>
-    <div v-else-if="store.items.length === 0" class="py-6 text-center text-[13px] text-muted-foreground">
-      Aucune échéance dans les 30 prochains jours.
-    </div>
-    <ul v-else class="flex flex-col">
+    <ul class="flex flex-col">
       <li
         v-for="d in top" :key="d.category + d.entityId + d.date"
         class="flex items-center gap-2.5 py-2 border-b border-border last:border-b-0"

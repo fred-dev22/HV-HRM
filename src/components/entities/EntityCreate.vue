@@ -12,6 +12,7 @@ import type { LookupFetchParams } from '../ui/table-lookup/TableLookupField.vue'
 import FormSection from '../ui/form-field/FormSection.vue'
 import * as cls from '../../lib/formClasses'
 import { suggestCode } from '../../lib/codeGen'
+import { useAuthStore } from '../../stores/auth'
 import { useEntityStore } from '../../stores/entities'
 import { useEmployeeStore } from '../../stores/employees'
 import type { EntityType } from '../../types'
@@ -76,6 +77,10 @@ async function create() {
   try {
     const created = await store.createEntity(buildPayload())
     await store.submitEntity(created.id)
+    // Une entite creee par quelqu'un qui a le droit d'approuver est approuvee
+    // d'emblee (pas de second passage en attente) ; les autres restent
+    // soumises a l'approbation de la RH.
+    if (useAuthStore().hasPermission('ENTITE_APPROUVER')) await store.approveEntity(created.id)
     emit('created'); emit('close')
   } catch {
     error.value = store.error ?? "La création a échoué. Veuillez réessayer."
