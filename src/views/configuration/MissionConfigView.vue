@@ -5,7 +5,7 @@
         <div class="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h1 class="text-xl font-bold text-foreground">Configuration des missions</h1>
-            <p class="text-[13px] text-muted-foreground mt-0.5">Définissez les types de frais et leurs règles par catégorie d'employé</p>
+            <p class="text-[13px] text-muted-foreground mt-0.5">Définissez les types de frais et leurs règles par profil d'employé</p>
           </div>
         </div>
 
@@ -40,7 +40,7 @@
             <table class="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
-                  <th :class="thUpper">Catégorie</th>
+                  <th :class="thUpper">Profil</th>
                   <th :class="thUpper">Montant</th>
                   <th :class="thUpper">Plafond</th>
                   <th :class="thUpper">Actions</th>
@@ -173,7 +173,7 @@
             </div>
           </FormSection>
           <p class="text-[11px] text-muted-foreground mt-3">
-            Le taux et le justificatif requis se configurent ensuite directement dans la grille, pour chaque catégorie d'employé et chaque catégorie de mission.
+            Le taux et le justificatif requis se configurent ensuite directement dans la grille, pour chaque profil d'employé et chaque catégorie de mission.
           </p>
         </div>
       </div>

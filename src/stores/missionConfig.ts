@@ -136,7 +136,7 @@ export const useMissionConfigStore = defineStore('missionConfig', () => {
       categories.value = data.map(mapCategory)
       loadedFetches.add('fetchCategories')
     } catch (err) {
-      error.value = getApiErrorMessage(err, 'Impossible de charger les catégories d\'employés')
+      error.value = getApiErrorMessage(err, 'Impossible de charger les profils d\'employés')
       throw err
     } finally {
       loading.value = false

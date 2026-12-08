@@ -67,6 +67,13 @@ const employeeItems = computed(() =>
     .map(e => ({ id: e.id, label: e.name, sublabel: e.entityName, code: e.code, initials: e.avatarText, avatarColor: e.avatarBg, status: e.status })),
 )
 
+// Accompagnant : n'importe quel employe de l'entreprise (pas de restriction d'entite).
+const allEmployeeItems = computed(() =>
+  employeeStore.directory
+    .filter(e => e.id !== auth.user?.id)
+    .map(e => ({ id: e.id, label: e.name, sublabel: e.entityName, code: e.code, initials: e.avatarText, avatarColor: e.avatarBg, status: e.status })),
+)
+
 const beneficiaryId = computed(() => forWhom.value.mode === 'for-employee' ? forWhom.value.employeeId : (auth.user?.id ?? ''))
 
 const selectedEmployee = computed(() => {
@@ -93,7 +100,7 @@ const error = ref('')
 // destination/categorie, pour la personne associee. Exclut le beneficiaire
 // courant de la liste (ne peut pas s'associer lui-meme).
 const associatedEmployeeId = ref('')
-const associableEmployeeItems = computed(() => employeeItems.value.filter(e => e.id !== beneficiaryId.value))
+const associableEmployeeItems = computed(() => allEmployeeItems.value.filter(e => e.id !== beneficiaryId.value))
 watch(beneficiaryId, () => { if (associatedEmployeeId.value === beneficiaryId.value) associatedEmployeeId.value = '' })
 
 function fmt(n: number) { return n.toLocaleString('fr-FR') }
@@ -194,7 +201,7 @@ async function saveDraft() {
             <UserAvatar :name="selectedEmployee.name" size="sm" />
             <div>
               <div class="text-[13px] font-medium text-foreground">{{ selectedEmployee.name }}</div>
-              <div class="text-[11px] text-muted-foreground">{{ selectedEmployee.categoryName || 'Sans catégorie' }}</div>
+              <div class="text-[11px] text-muted-foreground">{{ selectedEmployee.categoryName || 'Sans profil' }}</div>
             </div>
           </div>
           <div :class="cls.field" class="mb-3">
@@ -260,7 +267,7 @@ async function saveDraft() {
             <div class="flex items-center justify-between"><span class="font-bold text-foreground">Total per diem</span><span class="text-[15px] font-bold text-primary">{{ fmt(perdiemTotal) }} MGA</span></div>
           </div>
           <div v-else-if="estimateResult" class="bg-background border border-dashed border-border rounded-lg p-5 text-center text-xs text-muted-foreground">
-            Aucun taux configuré pour cette catégorie d'employé et cette portée de mission.
+            Aucun taux configuré pour ce profil d'employé et cette portée de mission.
           </div>
           <div v-else class="bg-background border border-dashed border-border rounded-lg p-5 text-center text-xs text-muted-foreground">
             Sélectionnez un employé et des dates pour calculer le per diem

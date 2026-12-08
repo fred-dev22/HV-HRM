@@ -5,7 +5,7 @@
  * mode lecture par défaut ; édition possible pour les brouillons.
  */
 import { ref, computed, watch } from 'vue'
-import { Plus, Printer, Trash2 } from 'lucide-vue-next'
+import { Plus, Printer, Trash2, Download } from 'lucide-vue-next'
 import CardModalShell from '../shared/CardModalShell.vue'
 import StatusPill from '../ui/StatusPill.vue'
 import UserAvatar from '../ui/UserAvatar.vue'
@@ -19,6 +19,7 @@ import type { MissionExpenseLinePayload } from '../../stores/missions'
 import { useMissionConfigStore } from '../../stores/missionConfig'
 import { useEmployeeCategoryStore } from '../../stores/employeeCategories'
 import { useAuthStore } from '../../stores/auth'
+import { generateMissionPdf } from '../../lib/missionPdf'
 import type { MissionOrder, TransportMode, MissionCategory } from '../../types'
 
 const props = defineProps<{
@@ -129,6 +130,20 @@ async function save() {
 
 function printPage() { window.print() }
 
+// PDF reel de l'ordre de mission (disponible une fois la mission approuvee).
+const pdfBusy = ref(false)
+async function downloadPdf() {
+  if (!current.value || pdfBusy.value) return
+  pdfBusy.value = true
+  try {
+    // Le detail (indemnites, historique de validation) vient de GET /mission-orders/:id.
+    const full = detail.value ?? await missionStore.fetchOne(current.value.id)
+    await generateMissionPdf(full, { categoryName: categoryName.value })
+  } finally {
+    pdfBusy.value = false
+  }
+}
+
 const pageTitle = computed(() => (current.value ? `${current.value.referenceCode} · ${current.value.employeeName}` : ''))
 const readBox = 'text-[13px] text-foreground bg-background border border-border rounded-md px-2.5 h-[38px] flex items-center'
 const th = 'text-left px-2.5 py-2 text-[11px] font-bold text-muted-foreground uppercase tracking-[0.05em] bg-background border-b border-border'
@@ -191,7 +206,8 @@ async function deletePermanently() {
     <!-- Barre d'actions métier (mode lecture) -->
     <template v-if="!isEditMode" #action-buttons>
       <MissionWorkflowActions :mission="current" @deleted="emit('close')" />
-      <button :class="cls.btnOutline" @click="printPage"><Printer class="w-4 h-4" /> Imprimer</button>
+      <button v-if="current?.status === 'Approved'" :class="cls.btnPrimary" :disabled="pdfBusy" @click="downloadPdf"><Download class="w-4 h-4" /> Télécharger le PDF</button>
+      <button v-else :class="cls.btnOutline" @click="printPage"><Printer class="w-4 h-4" /> Imprimer</button>
     </template>
 
     <template #form>
@@ -309,7 +325,7 @@ async function deletePermanently() {
             </tr>
           </tfoot>
         </table>
-        <div v-else class="text-xs text-muted-foreground italic px-1 py-2">Aucun taux configuré pour cette catégorie d'employé et cette portée de mission.</div>
+        <div v-else class="text-xs text-muted-foreground italic px-1 py-2">Aucun taux configuré pour ce profil d'employé et cette portée de mission.</div>
         </FormSection>
 
         <!-- Frais complémentaires -->
