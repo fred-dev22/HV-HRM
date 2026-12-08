@@ -805,7 +805,7 @@ export const useContractStore = defineStore('recruitment-contracts', {
   state: () => ({
     items: [] as Contract[],
     templates: [] as ContractTemplate[],
-    eligibleApplications: [] as { id: string; referenceCode: string; candidateName: string; jobOfferTitle?: string }[],
+    eligibleApplications: [] as { id: string; referenceCode: string; candidateName: string; jobOfferTitle?: string; jobOfferEntityName?: string }[],
     loading: false,
     loadedFetches: [] as string[],
     error: null as string | null,
@@ -835,6 +835,7 @@ export const useContractStore = defineStore('recruitment-contracts', {
         referenceCode: r.ReferenceCode,
         candidateName: r.CandidateName,
         jobOfferTitle: r.JobOfferTitle ?? undefined,
+        jobOfferEntityName: r.JobOfferEntityName ?? undefined,
       }))
       return this.eligibleApplications
     },

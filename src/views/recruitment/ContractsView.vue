@@ -163,11 +163,12 @@
                   </div>
                   <div :class="cls.field" class="col-span-2">
                     <label :class="cls.fieldLabel">Poste <span class="text-danger">*</span></label>
-                    <input v-model="form.jobTitle" :class="cls.fieldInput" placeholder="ex : Comptable, Chauffeur poids lourd…" />
+                    <input v-model="form.jobTitle" :class="cls.fieldInput" :readonly="lockedFromOffer" :disabled="lockedFromOffer" placeholder="ex : Comptable, Chauffeur poids lourd…" />
+                    <p v-if="lockedFromOffer" class="text-[11px] text-muted-foreground mt-1">Repris de l'offre d'emploi, non modifiable.</p>
                   </div>
                   <div :class="cls.field">
                     <label :class="cls.fieldLabel">Entité <span class="text-danger">*</span></label>
-                    <select v-model="form.entityId" :class="cls.fieldSelect">
+                    <select v-model="form.entityId" :class="cls.fieldSelect" :disabled="lockedFromOffer">
                       <option value="">Sélectionnez une entité</option>
                       <option v-for="e in entityStore.approvedEntities" :key="e.id" :value="e.id">{{ e.code }} · {{ e.name }}</option>
                     </select>
@@ -462,13 +463,25 @@ const selectedTemplateType = computed(() => contractStore.templates.find(t => t.
 
 function resetForm() {
   Object.assign(form, { applicationId: '', templateId: '', jobTitle: '', entityId: '', startDate: '', endDate: '', salary: 0 })
+  lockedFromOffer.value = false
   error.value = null
 }
 
-// Pré-remplit le poste depuis l'offre liée à la candidature, si disponible.
+// Poste et entité viennent de l'offre liée à la candidature : pré-remplis et
+// non modifiables. Une candidature spontanée (sans offre) les laisse à saisir.
+const lockedFromOffer = ref(false)
 function onApplicationChange() {
   const app = contractStore.eligibleApplications.find(a => a.id === form.applicationId)
-  if (app?.jobOfferTitle) form.jobTitle = app.jobOfferTitle
+  const entity = app?.jobOfferEntityName ? entityStore.approvedEntities.find(e => e.name === app.jobOfferEntityName) : undefined
+  if (app?.jobOfferTitle && entity) {
+    form.jobTitle = app.jobOfferTitle
+    form.entityId = entity.id
+    lockedFromOffer.value = true
+  } else {
+    lockedFromOffer.value = false
+    form.jobTitle = app?.jobOfferTitle ?? ''
+    form.entityId = ''
+  }
 }
 
 function validate(): boolean {
