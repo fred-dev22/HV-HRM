@@ -9,7 +9,8 @@ export type WeekStatus = 'Open' | 'Controlled' | 'Validated'
 export const WEEK_STATUS_LABELS: Record<WeekStatus, string> = { Open: 'À contrôler', Controlled: 'Contrôlée', Validated: 'Validée' }
 
 export type PunchSource = 'Morpho' | 'Manual' | 'Import' | 'Corrected'
-export interface WeekPunch { start: string | null; end: string | null; nextDay: boolean; source: PunchSource; pending: boolean }
+// `source: 'Corrected'` avec une `origin` : paire modifiee a la validation, qui vient de cette origine.
+export interface WeekPunch { start: string | null; end: string | null; nextDay: boolean; source: PunchSource; origin?: PunchSource; pending: boolean }
 export interface WeekDay {
   date: string
   schedule: string | null

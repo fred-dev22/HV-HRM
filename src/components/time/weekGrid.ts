@@ -1,6 +1,6 @@
 // Grille de la semaine : passage entre les pointages d'un jour et les colonnes de
 // l'ecran (trois paires entree / sortie, plus la sortie du lendemain).
-import type { WeekDay, WeekDayChange, PunchSource } from '../../stores/timeWeeks'
+import type { WeekDay, WeekDayChange, WeekPunch, PunchSource } from '../../stores/timeWeeks'
 
 export const PAIR_COUNT = 3
 
@@ -66,7 +66,7 @@ export function mondayOf(date: string): string {
   return addDays(date, dow === 0 ? -6 : 1 - dow)
 }
 
-const CALENDAR_SOURCES = { employee: "propre à l'employé", category: 'de sa catégorie', global: 'global' }
+const CALENDAR_SOURCES = { employee: "propre à l'employé", category: 'de son profil', global: 'global' }
 
 /** D'ou vient l'horaire de la semaine, en clair. */
 export function calendarLabel(calendar: { name: string; source: keyof typeof CALENDAR_SOURCES } | null): string {
@@ -76,12 +76,20 @@ export function calendarLabel(calendar: { name: string; source: keyof typeof CAL
 }
 
 export const SOURCE_LABELS: Record<PunchSource, string> = {
-  Morpho: 'Pointeuse (Morpho)', Manual: 'Saisie manuelle', Import: 'Import de fichier', Corrected: 'Corrigé',
+  Morpho: 'Pointeuse (Morpho)', Manual: 'Saisie manuelle', Import: 'Import de fichier', Corrected: 'Ajouté à la validation',
 }
+
+/** Origine a montrer : la source de la donnee prime, meme quand elle a ete modifiee. */
+export const shownSource = (p: Pick<WeekPunch, 'source' | 'origin'>): PunchSource => p.origin ?? p.source
+
+/** Paire modifiee a la validation, dont on connait l'origine : l'ecran la marque d'un crayon. */
+export const isModifiedPunch = (p: Pick<WeekPunch, 'source' | 'origin'>): boolean => p.source === 'Corrected' && !!p.origin
+
 export const SOURCE_CLASSES: Record<PunchSource, string> = {
   Morpho: 'bg-info-bg border-info',
   Manual: 'bg-warning-bg border-warning',
   Import: 'bg-success-bg border-success',
-  // Violet, hors des couleurs de la marque : le rouge pâle se confondait avec l'orange de la saisie manuelle.
+  // Violet : paire ajoutee a la validation, sans origine. Une paire modifiee garde la couleur de son
+  // origine et porte un crayon. Hors des couleurs de la marque : le rouge pâle se confondait avec l'orange de la saisie manuelle.
   Corrected: 'bg-violet-200 border-violet-700 ring-1 ring-violet-700 text-violet-950',
 }

@@ -109,7 +109,7 @@
                   <Pencil v-if="d.corrected" class="w-3 h-3 inline text-violet-700" aria-label="Jour corrigé" />
                 </td>
                 <template v-for="n in PAIR_COUNT" :key="n">
-                  <td v-for="side in SIDES" :key="side" class="px-1 py-1" :class="side === 'start' ? 'border-l border-border' : ''">
+                  <td v-for="side in SIDES" :key="side" class="px-1 py-1 relative" :class="side === 'start' ? 'border-l border-border' : ''">
                     <input
                       v-model="drafts[i]!.pairs[n - 1]![side]"
                       type="time"
@@ -118,6 +118,7 @@
                       :class="[timeCell, cellClass(d, i, n - 1, side)]"
                       :aria-label="`${side === 'start' ? 'Entrée' : 'Sortie'} ${n}, ${dayLabel(d.date)}`"
                     />
+                    <Pencil v-if="cellModified(d, i, n - 1, side)" class="w-2.5 h-2.5 text-violet-700 absolute top-0 right-0.5 pointer-events-none" aria-label="Saisie modifiée" />
                   </td>
                 </template>
                 <td class="px-1 py-1 border-l-2 border-danger">
@@ -142,6 +143,7 @@
             <span class="w-3.5 h-3.5 rounded border" :class="SOURCE_CLASSES[key]"></span> {{ label }}
           </span>
           <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded border border-dashed border-muted-foreground"></span> En attente d'approbation</span>
+          <span class="flex items-center gap-1.5"><Pencil class="w-3 h-3 text-violet-700" /> Entrée modifiée (garde la couleur de son origine)</span>
           <span class="flex items-center gap-1.5"><Pencil class="w-3 h-3 text-violet-700" /> Jour corrigé</span>
         </div>
 
@@ -196,7 +198,7 @@ import { useAuthStore } from '../../stores/auth'
 import { useToastStore } from '../../stores/toast'
 import { useTimeStore } from '../../stores/time'
 import { useTimeWeekStore, WEEK_STATUS_LABELS, type WeekDay, type WeekDayChange, type WeekDetail, type WeekRow } from '../../stores/timeWeeks'
-import { PAIR_COUNT, SOURCE_CLASSES, SOURCE_LABELS, addDays, calendarLabel, changeOf, dayLabel, draftOf, isWeekend, lockReason, type DayDraft } from './weekGrid'
+import { PAIR_COUNT, SOURCE_CLASSES, SOURCE_LABELS, addDays, calendarLabel, changeOf, dayLabel, draftOf, isModifiedPunch, isWeekend, lockReason, shownSource, type DayDraft } from './weekGrid'
 import { formatHours } from './timeFormat'
 import { isOvernight } from '../../lib/scheduleHours'
 
@@ -370,11 +372,20 @@ async function print() {
 }
 
 // ── Couleurs ──
+// La source de la donnee prime : une paire modifiee garde la couleur de son origine (crayon a cote),
+// seule une paire sans origine est en violet.
 function sourceClass(d: WeekDay, i: number, changed: boolean, pairIndex: number): string {
-  if (changed) return SOURCE_CLASSES.Corrected
   const punch = d.punches[pairIndex]
-  if (!punch) return 'bg-card border-border'
-  return `${SOURCE_CLASSES[punch.source]}${punch.pending ? ' border-dashed italic opacity-70' : ''}`
+  if (!punch) return changed ? SOURCE_CLASSES.Corrected : 'bg-card border-border'
+  return `${SOURCE_CLASSES[shownSource(punch)]}${punch.pending ? ' border-dashed italic opacity-70' : ''}`
+}
+// Crayon : la valeur affichee a ete modifiee (enregistree, ou en cours de saisie) sur une paire dont on connait l'origine.
+function cellModified(d: WeekDay, i: number, pairIndex: number, side: 'start' | 'end'): boolean {
+  const value = drafts.value[i]!.pairs[pairIndex]![side]
+  if (!value) return false
+  const punch = d.punches[pairIndex]
+  if (!punch || punch.pending) return false
+  return isModifiedPunch(punch) || value !== draftOf(d).pairs[pairIndex]![side]
 }
 function cellClass(d: WeekDay, i: number, pairIndex: number, side: 'start' | 'end'): string {
   const value = drafts.value[i]!.pairs[pairIndex]![side]
@@ -392,7 +403,8 @@ function cellTitle(d: WeekDay, pairIndex: number, side: 'start' | 'end'): string
   const locked = isEditMode.value ? lockReason(d) : null
   if (locked) return locked
   const punch = d.punches[pairIndex]
-  return punch?.[side] ? `${SOURCE_LABELS[punch.source]}${punch.pending ? ', en attente' : ''}` : ''
+  if (!punch?.[side]) return ''
+  return `${SOURCE_LABELS[shownSource(punch)]}${isModifiedPunch(punch) ? ', modifiée' : ''}${punch.pending ? ', en attente' : ''}`
 }
 
 const results = computed(() => {
