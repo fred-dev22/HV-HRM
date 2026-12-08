@@ -65,6 +65,7 @@ const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   'hr-needs':                    ['RECRUTEMENT_BESOIN_VOIR', 'RECRUTEMENT_ACCES'],
   // Module Formation : une seule permission ouvre tout (FORMATION_ACCES).
   'hr-competencies':             'COMPETENCE_ACCES',
+  'hr-competency-requirements':  'COMPETENCE_ACCES',
   'hr-training':                 'FORMATION_ACCES',
   'hr-training-catalog':         'FORMATION_ACCES',
   'hr-training-sessions':        'FORMATION_ACCES',
@@ -282,6 +283,7 @@ const router = createRouter({
 
     // ── Module Formation ─────────────────────────────────────────
     { path: '/hr/competencies',          name: 'hr-competencies',         component: () => import('../views/competencies/CompetencyCatalogView.vue'), meta: { requiresAuth: true, layout: 'dashboard' } },
+    { path: '/hr/competencies/requirements', name: 'hr-competency-requirements', component: () => import('../views/competencies/RequirementsView.vue'), meta: { requiresAuth: true, layout: 'dashboard' } },
     { path: '/hr/training',             name: 'hr-training',             component: () => import('../views/training/TrainingDashboardView.vue'), meta: { requiresAuth: true, layout: 'dashboard' } },
     { path: '/hr/training/catalog',     name: 'hr-training-catalog',     component: () => import('../views/training/CourseCatalogView.vue'),     meta: { requiresAuth: true, layout: 'dashboard' } },
     { path: '/hr/training/sessions',    name: 'hr-training-sessions',    component: () => import('../views/training/TrainingSessionsView.vue'), meta: { requiresAuth: true, layout: 'dashboard' } },

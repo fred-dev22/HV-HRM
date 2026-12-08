@@ -1,4 +1,5 @@
 import { useCompetencyStore } from '../stores/competencies'
+import { useRequirementStore } from '../stores/requirements'
 import { connectSocket, disconnectSocket } from './socket'
 import { useAuthStore } from '../stores/auth'
 import { useNotificationStore, type BackendNotification } from '../stores/notifications'
@@ -104,6 +105,8 @@ function refreshDomain(domain: DataDomain) {
   if (domain === 'competency') {
     const competencies = useCompetencyStore()
     if (competencies.loaded) competencies.fetchAll().catch(() => {})
+    const requirements = useRequirementStore()
+    if (requirements.loaded) requirements.fetchAll().catch(() => {})
   }
   if (domain === 'leave')    refreshLeaveStore(useLeaveRequestStore())
   if (domain === 'mission')  refreshWorkflowStore('mission', useMissionStore())

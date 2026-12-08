@@ -164,6 +164,9 @@
               <div :class="cls.field">
                 <label :class="cls.fieldLabel">Description <span class="text-danger">*</span></label>
                 <textarea v-model="form.description" :class="cls.fieldTextarea" rows="4" placeholder="Missions, responsabilités, profil recherché…"></textarea>
+                <button v-if="requirementPositionId" type="button" :class="cls.btnOutline" class="self-start mt-1" @click="addRequirements">
+                  Ajouter les compétences requises du poste
+                </button>
               </div>
             </FormSection>
 
@@ -242,11 +245,16 @@ import { capacityWarningText } from '../../lib/hiringCapacity'
 import { withToast } from '../../lib/withToast'
 import { useSubmitGuard } from '../../lib/submitGuard'
 import { useJobOfferStore, useHiringRequestStore, useEvalTemplateStore } from '../../stores/recruitment'
+import { fetchRequirements, requirementsText } from '../../stores/requirements'
+import { COMPETENCY_MODULE_ENABLED } from '../../config/features'
+import { useAuthStore } from '../../stores/auth'
+import { runAction } from '../../lib/runAction'
 import type { JobOffer } from '../../stores/recruitment'
 import { useEntityStore } from '../../stores/entities'
 
 const jobOfferStore = useJobOfferStore()
 const hiringRequestStore = useHiringRequestStore()
+const auth = useAuthStore()
 const evalTemplateStore = useEvalTemplateStore()
 const entityStore = useEntityStore()
 entityStore.fetchAll().catch(() => {})
@@ -380,6 +388,23 @@ watch(() => form.hiringRequestId, (id) => {
   if (entity) form.entityId = entity.id
   if (!form.description.trim()) form.description = request.profile
 })
+
+// Reprise des exigences du poste (module Compétences) quand la demande choisie
+// est rattachée à un poste.
+const requirementPositionId = computed(() => {
+  if (!COMPETENCY_MODULE_ENABLED || !auth.hasPermission('COMPETENCE_ACCES')) return null
+  return hiringRequestStore.items.find(r => r.id === form.hiringRequestId)?.positionId ?? null
+})
+
+async function addRequirements() {
+  const id = requirementPositionId.value
+  if (!id) return
+  const text = await runAction('Lecture des exigences…', async () => requirementsText((await fetchRequirements('position', id)).effective), 'Lecture impossible')
+  if (text === undefined) return
+  if (!text) { error.value = 'Aucune exigence définie pour ce poste (module Compétences)'; return }
+  error.value = null
+  form.description = [form.description.trim(), text].filter(Boolean).join('\n\n')
+}
 
 function validate(): boolean {
   if (!form.title.trim()) { error.value = 'Le titre est requis'; return false }

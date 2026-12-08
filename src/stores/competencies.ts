@@ -3,6 +3,8 @@ import { defineStore } from 'pinia'
 import { api } from '../lib/api'
 
 export interface CompetencyLevel { rank: number; label: string; description: string }
+/** Ligne d'une grille d'évaluation. */
+export interface Criterion { label: string; weight: number }
 
 export interface Competency {
   id: string
@@ -14,6 +16,7 @@ export interface Competency {
   /** Motif du dernier retour ou refus, tant que la compétence reste à corriger. */
   review: { decision: 'returned' | 'refused'; reason: string } | null
   levels: CompetencyLevel[]
+  criteria: Criterion[]
 }
 
 export interface CompetencyInput {
@@ -22,6 +25,7 @@ export interface CompetencyInput {
   category: string
   description: string
   levels: { label: string; description: string }[]
+  criteria: Criterion[]
 }
 
 /** Lot en attente de validation. */

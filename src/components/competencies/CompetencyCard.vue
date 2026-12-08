@@ -165,6 +165,14 @@ async function remove() {
               </li>
             </ol>
           </FormSection>
+          <FormSection v-if="current.criteria.length" title="Grille d'évaluation" :recaps="[`${current.criteria.length} critère(s)`]">
+            <ul class="flex flex-col gap-2">
+              <li v-for="c in current.criteria" :key="c.label" :class="readBox" class="justify-between gap-3">
+                <span>{{ c.label }}</span>
+                <span class="text-muted-foreground shrink-0">coefficient {{ c.weight }}</span>
+              </li>
+            </ul>
+          </FormSection>
         </template>
       </div>
     </template>

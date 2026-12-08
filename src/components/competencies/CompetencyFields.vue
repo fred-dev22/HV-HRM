@@ -2,6 +2,7 @@
 /** Champs d'une competence, partages par la creation et la modification. */
 import { Plus, Trash2 } from 'lucide-vue-next'
 import FormSection from '../ui/form-field/FormSection.vue'
+import CriteriaEditor from './CriteriaEditor.vue'
 import * as cls from '../../lib/formClasses'
 import { useCompetencyStore, type CompetencyInput } from '../../stores/competencies'
 
@@ -50,5 +51,9 @@ function removeLevel(i: number) { form.value.levels.splice(i, 1) }
     <button type="button" :class="cls.btnOutline" :disabled="form.levels.length >= 10" @click="addLevel">
       <Plus class="w-4 h-4" /> Ajouter un niveau
     </button>
+  </FormSection>
+
+  <FormSection title="Grille d'évaluation">
+    <CriteriaEditor v-model="form.criteria" />
   </FormSection>
 </template>

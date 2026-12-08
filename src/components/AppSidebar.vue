@@ -112,6 +112,7 @@
       <template v-if="showModule('competencies')">
         <SidebarSection :label="t('nav.competencies')">
           <SidebarItem :icon="Library" :label="t('sidebar.competency_catalog')" :to="{ name: 'hr-competencies' }" />
+          <SidebarItem :icon="ListChecks" :label="t('sidebar.competency_requirements')" :to="{ name: 'hr-competency-requirements' }" />
         </SidebarSection>
       </template>
 
@@ -219,7 +220,7 @@ import { useI18n }            from 'vue-i18n'
 import {
   LayoutDashboard, CalendarRange, CalendarOff, CalendarClock, PieChart, Users, Building, Plane,
   Receipt, Network, CalendarDays, Coins, Briefcase, Calendar, GitMerge, BookUser, Rss,
-  Inbox, FilePlus, FileText, Clock, Library, UserPlus, Flame, GraduationCap,
+  Inbox, FilePlus, FileText, Clock, Library, ListChecks, UserPlus, Flame, GraduationCap,
   Snowflake, Star, Landmark, ReceiptText, List, Clock3, Upload, AlarmClock, Table,
   TrendingUp, Gift, BarChart3, ArrowLeftRight, Percent, TrendingDown,
   FileSpreadsheet, Plug, ClipboardCheck, Tags, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
