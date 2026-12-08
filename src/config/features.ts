@@ -11,6 +11,7 @@
 export let MISSIONS_EXPENSES_ENABLED = false
 export let RECRUITMENT_MODULE_ENABLED = false
 export let FORMATION_MODULE_ENABLED = false
+export let COMPETENCY_MODULE_ENABLED = false
 export let DEADLINES_MODULE_ENABLED = false
 export let TIME_MODULE_ENABLED = false
 export let PAYROLL_MODULE_ENABLED = false
@@ -25,6 +26,7 @@ export function applyEnabledModules(modules: readonly string[], features: { jobD
   MISSIONS_EXPENSES_ENABLED = on.has('missions_expenses')
   RECRUITMENT_MODULE_ENABLED = on.has('recruitment')
   FORMATION_MODULE_ENABLED = on.has('training')
+  COMPETENCY_MODULE_ENABLED = on.has('competencies')
   DEADLINES_MODULE_ENABLED = on.has('deadlines')
   TIME_MODULE_ENABLED = on.has('time')
   PAYROLL_MODULE_ENABLED = on.has('payroll')

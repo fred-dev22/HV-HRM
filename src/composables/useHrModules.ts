@@ -3,7 +3,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/auth'
 import {
-  PAYROLL_MODULE_ENABLED, REPORTS_MODULE_ENABLED, RECRUITMENT_MODULE_ENABLED, FORMATION_MODULE_ENABLED,
+  PAYROLL_MODULE_ENABLED, REPORTS_MODULE_ENABLED, RECRUITMENT_MODULE_ENABLED, FORMATION_MODULE_ENABLED, COMPETENCY_MODULE_ENABLED,
 } from '../config/features'
 
 // Modules du cote RH (Administration, Recrutement...) et navigation entre
@@ -27,6 +27,7 @@ export function useHrModules() {
     ]) },
     { key: 'recruitment', label: t('nav.recruitment'), visible: RECRUITMENT_MODULE_ENABLED && auth.hasPermission('RECRUTEMENT_ACCES') },
     { key: 'training',    label: t('nav.training'),    visible: FORMATION_MODULE_ENABLED && auth.hasPermission('FORMATION_ACCES') },
+    { key: 'competencies', label: t('nav.competencies'), visible: COMPETENCY_MODULE_ENABLED && auth.hasPermission('COMPETENCE_ACCES') },
     { key: 'payroll',     label: t('nav.payroll'),     visible: PAYROLL_MODULE_ENABLED },
     { key: 'reports',     label: t('nav.reports'),     visible: REPORTS_MODULE_ENABLED && auth.hasAnyPermission(['RAPPORT_VOIR', 'ENTITE_VOIR']) },
   ].filter((item) => item.visible))
@@ -38,6 +39,7 @@ export function useHrModules() {
       administration: 'hr-dashboard',
       recruitment:    'hr-recruitment',
       training:       'hr-training',
+      competencies:   'hr-competencies',
       payroll:        'hr-payroll',
       reports:        'hr-reports',
     }

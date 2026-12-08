@@ -25,6 +25,7 @@ const CONFIG: Record<string, PillConfig> = {
   rejected:         { label: 'Refusé',     class: 'bg-danger-bg text-danger'   },
   cancelled:        { label: 'Annulé',     class: 'bg-neutral-bg text-neutral' },
   inactive:         { label: 'Désactivé',  class: 'bg-danger-bg text-danger'   },
+  obsolete:         { label: 'Obsolète',   class: 'bg-neutral-bg text-neutral' },
   active:           { label: 'Actif',      class: 'bg-success-bg text-success' },
   trial:            { label: 'En essai',   class: 'bg-warning-bg text-warning' },
   onleave:          { label: 'En congé',   class: 'bg-info-bg text-info'       },

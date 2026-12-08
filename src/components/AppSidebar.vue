@@ -107,6 +107,14 @@
       </template>
 
       <!-- MODULE : Paie -->
+      <!-- MODULE : Competences et carrieres -->
+      <ModuleHeader module-key="competencies" />
+      <template v-if="showModule('competencies')">
+        <SidebarSection :label="t('nav.competencies')">
+          <SidebarItem :icon="Library" :label="t('sidebar.competency_catalog')" :to="{ name: 'hr-competencies' }" />
+        </SidebarSection>
+      </template>
+
       <ModuleHeader module-key="payroll" />
       <template v-if="showModule('payroll')">
         <SidebarSection :label="t('nav.payroll')">

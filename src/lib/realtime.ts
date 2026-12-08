@@ -1,3 +1,4 @@
+import { useCompetencyStore } from '../stores/competencies'
 import { connectSocket, disconnectSocket } from './socket'
 import { useAuthStore } from '../stores/auth'
 import { useNotificationStore, type BackendNotification } from '../stores/notifications'
@@ -16,7 +17,7 @@ import {
   useDistributionStore,
 } from '../stores/recruitment'
 
-type DataDomain = 'leave' | 'mission' | 'expense' | 'employee' | 'leaveType' | 'recruitment' | 'training'
+type DataDomain = 'leave' | 'mission' | 'expense' | 'employee' | 'leaveType' | 'recruitment' | 'training' | 'competency'
 
 // Permissions *_VOIR_EQUIPE / *_VOIR_TOUT / *_VALIDER — memes codes que les
 // @RequirePermission cote backend (leave/mission/expense controllers). On se
@@ -31,6 +32,7 @@ const PERMISSIONS: Record<DataDomain, { team: string; all: string; validate: str
   leaveType: null,
   recruitment: null,
   training: null,
+  competency: null,
 }
 
 // mine n'a aucune permission dediee cote backend (juste "les miennes") —
@@ -98,6 +100,11 @@ export function onDomainChanged(domain: string, fn: () => void): () => void {
 function refreshDomain(domain: DataDomain) {
   domainListeners.get(domain)?.forEach((fn) => fn())
   if (domain === 'training') refreshTrainingDomain()
+  // Referentiel de competences : relu en silence s'il a deja ete ouvert.
+  if (domain === 'competency') {
+    const competencies = useCompetencyStore()
+    if (competencies.loaded) competencies.fetchAll().catch(() => {})
+  }
   if (domain === 'leave')    refreshLeaveStore(useLeaveRequestStore())
   if (domain === 'mission')  refreshWorkflowStore('mission', useMissionStore())
   if (domain === 'expense')  refreshWorkflowStore('expense', useExpenseStore())

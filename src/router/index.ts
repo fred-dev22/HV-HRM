@@ -3,7 +3,7 @@ import { useAuthStore }       from '../stores/auth'
 import { useCompanySettingsStore } from '../stores/companySettings'
 import { useNavigationStore } from '../stores/navigation'
 import LoginView          from '../views/LoginView.vue'
-import { MISSIONS_EXPENSES_ENABLED, PLACEHOLDER_MODULES_ENABLED, RECRUITMENT_MODULE_ENABLED, FORMATION_MODULE_ENABLED, DEADLINES_MODULE_ENABLED, TIME_MODULE_ENABLED } from '../config/features'
+import { MISSIONS_EXPENSES_ENABLED, PLACEHOLDER_MODULES_ENABLED, RECRUITMENT_MODULE_ENABLED, FORMATION_MODULE_ENABLED, COMPETENCY_MODULE_ENABLED, DEADLINES_MODULE_ENABLED, TIME_MODULE_ENABLED } from '../config/features'
 
 const PH = () => import('../views/placeholders/PlaceholderView.vue')
 
@@ -35,6 +35,7 @@ const FORMATION_MODULE_PATH_PREFIX = '/hr/training'
 function moduleForPath(path: string): string {
   if (path.startsWith(RECRUITMENT_MODULE_PATH_PREFIX)) return 'recruitment'
   if (path.startsWith('/hr/training')) return 'training'
+  if (path.startsWith('/hr/competencies')) return 'competencies'
   if (path.startsWith('/hr/payroll')) return 'payroll'
   if (path.startsWith('/hr/reports')) return 'reports'
   return 'administration'
@@ -63,6 +64,7 @@ const ROUTE_PERMISSIONS: Record<string, string | string[]> = {
   'hr-recruitment-distribution': 'RECRUTEMENT_ACCES',
   'hr-needs':                    ['RECRUTEMENT_BESOIN_VOIR', 'RECRUTEMENT_ACCES'],
   // Module Formation : une seule permission ouvre tout (FORMATION_ACCES).
+  'hr-competencies':             'COMPETENCE_ACCES',
   'hr-training':                 'FORMATION_ACCES',
   'hr-training-catalog':         'FORMATION_ACCES',
   'hr-training-sessions':        'FORMATION_ACCES',
@@ -279,6 +281,7 @@ const router = createRouter({
     { path: '/hr/needs',                    name: 'hr-needs',                    component: () => import('../views/recruitment/HiringRequestsView.vue'),         meta: { requiresAuth: true, layout: 'dashboard' } },
 
     // ── Module Formation ─────────────────────────────────────────
+    { path: '/hr/competencies',          name: 'hr-competencies',         component: () => import('../views/competencies/CompetencyCatalogView.vue'), meta: { requiresAuth: true, layout: 'dashboard' } },
     { path: '/hr/training',             name: 'hr-training',             component: () => import('../views/training/TrainingDashboardView.vue'), meta: { requiresAuth: true, layout: 'dashboard' } },
     { path: '/hr/training/catalog',     name: 'hr-training-catalog',     component: () => import('../views/training/CourseCatalogView.vue'),     meta: { requiresAuth: true, layout: 'dashboard' } },
     { path: '/hr/training/sessions',    name: 'hr-training-sessions',    component: () => import('../views/training/TrainingSessionsView.vue'), meta: { requiresAuth: true, layout: 'dashboard' } },
@@ -458,6 +461,10 @@ router.beforeEach(async (to) => {
     }
 
     if (!TIME_MODULE_ENABLED && (to.name === 'hr-time' || to.name === 'employee-time')) {
+      return { path: auth.isHRSpace ? '/hr' : '/employee' }
+    }
+
+    if (!COMPETENCY_MODULE_ENABLED && to.path.startsWith('/hr/competencies')) {
       return { path: auth.isHRSpace ? '/hr' : '/employee' }
     }
 
