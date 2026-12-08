@@ -14,7 +14,7 @@ const store = useConfirmDialogStore()
 </script>
 
 <template>
-  <ModalShell :open="store.open" :title="store.title" max-width="max-w-[420px]" @close="store.cancel">
+  <ModalShell on-top :open="store.open" :title="store.title" max-width="max-w-[420px]" @close="store.cancel">
     <div class="flex items-start gap-3">
       <div
         class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"

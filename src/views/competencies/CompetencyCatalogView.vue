@@ -22,6 +22,12 @@
   >
     <template #header-actions>
       <div class="flex items-center gap-2">
+        <button v-if="store.submission" :class="L.btnOutline" @click="showSubmission = true">
+          <ClipboardCheck class="w-4 h-4" /> Lot en validation ({{ store.submission.count }})
+        </button>
+        <button v-else-if="draftCount > 0" :class="L.btnOutline" @click="submitDrafts">
+          <Send class="w-4 h-4" /> Soumettre à validation ({{ draftCount }})
+        </button>
         <button :class="L.btnOutline" @click="showImport = true">
           <Upload class="w-4 h-4" /> Importer
         </button>
@@ -89,24 +95,27 @@
 
     <CompetencyCard v-if="openCardId !== null" :items="filtered" :item-id="openCardId" @close="openCardId = null" />
     <ImportWizardModal v-if="showImport" :open="showImport" :config="importConfig" @close="showImport = false" @imported="loadAll(() => store.fetchAll())" />
+    <CompetencySubmissionModal v-if="showSubmission && store.submission" @close="showSubmission = false" />
   </ListPageLayout>
 </template>
 
 <script setup lang="ts">
-/** Referentiel de competences (COM01-US01). */
+/** Referentiel de competences (COM01-US01) et sa validation (COM01-US02). */
 import { ref, computed, watch, onMounted } from 'vue'
-import { Plus, Upload, Library } from 'lucide-vue-next'
+import { Plus, Upload, Library, Send, ClipboardCheck } from 'lucide-vue-next'
 import { ListPageLayout, StatusPill, CreateModalShell } from '../../components'
 import type { ListColumn } from '../../components/shared/ListPageLayout.vue'
 import ImportWizardModal from '../../components/shared/import/ImportWizardModal.vue'
 import { buildCompetencyImportConfig } from '../../components/shared/import/configs/competencyImportConfig'
 import CompetencyCard from '../../components/competencies/CompetencyCard.vue'
 import CompetencyFields from '../../components/competencies/CompetencyFields.vue'
+import CompetencySubmissionModal from '../../components/competencies/CompetencySubmissionModal.vue'
 import { competencyFormError, emptyCompetencyForm } from '../../components/competencies/competencyForm'
 import * as L from '../../lib/listClasses'
 import { getApiErrorMessage } from '../../lib/api'
 import { withToast } from '../../lib/withToast'
-import { loadAll } from '../../lib/runAction'
+import { loadAll, runAction } from '../../lib/runAction'
+import { confirmDialog } from '../../lib/confirm'
 import { useSubmitGuard } from '../../lib/submitGuard'
 import { useCompetencyStore, type Competency, type CompetencyLevel } from '../../stores/competencies'
 
@@ -124,13 +133,17 @@ const columns: ListColumn[] = [
   { key: 'status', label: 'Statut', width: 110 },
 ]
 
-// Le catalogue montre d'abord les competences actives.
+// Par defaut tout sauf les obsoletes : un brouillon qu'on vient de creer reste
+// visible.
 const scopeOptions = [
+  { value: 'current', label: 'En cours' },
   { value: 'active', label: 'Actives' },
+  { value: 'draft', label: 'Brouillons' },
+  { value: 'pending', label: 'En validation' },
   { value: 'obsolete', label: 'Obsolètes' },
   { value: '', label: 'Toutes' },
 ]
-const scope = ref('active')
+const scope = ref('current')
 const fCategory = ref('')
 const searchQuery = ref('')
 const sortKey = ref('name')
@@ -139,20 +152,27 @@ const page = ref(1)
 const pageSize = ref(15)
 
 watch([scope, fCategory, searchQuery, pageSize], () => { page.value = 1 })
-function resetFilters() { searchQuery.value = ''; fCategory.value = ''; scope.value = 'active'; page.value = 1 }
+function resetFilters() { searchQuery.value = ''; fCategory.value = ''; scope.value = 'current'; page.value = 1 }
 
 const usedCategories = computed(() => [...new Set(store.items.map(c => c.category))].sort((a, b) => a.localeCompare(b)))
 
 const filtered = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   const rows = store.items.filter(c =>
-    (!scope.value || c.status === scope.value)
+    (!scope.value || (scope.value === 'current' ? c.status !== 'obsolete' : c.status === scope.value))
     && (!fCategory.value || c.category === fCategory.value)
     && (!q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)))
   const key = (['code', 'name', 'category'].includes(sortKey.value) ? sortKey.value : 'name') as 'code' | 'name' | 'category'
   return rows.sort((a, b) => (sortDir.value === 'asc' ? 1 : -1) * a[key].localeCompare(b[key]))
 })
 const pageItems = computed(() => filtered.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value))
+
+const draftCount = computed(() => store.items.filter(c => c.status === 'draft').length)
+const showSubmission = ref(false)
+async function submitDrafts() {
+  const ok = await confirmDialog(`Soumettre ${draftCount.value} compétence(s) à validation ? Elles ne seront plus modifiables jusqu'à la décision.`)
+  if (ok) await runAction('Soumission…', () => store.submit(), 'Soumission impossible')
+}
 
 const showImport = ref(false)
 const importConfig = computed(() => buildCompetencyImportConfig())

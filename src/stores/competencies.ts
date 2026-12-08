@@ -10,7 +10,9 @@ export interface Competency {
   name: string
   category: string
   description: string
-  status: 'active' | 'obsolete'
+  status: 'draft' | 'pending' | 'active' | 'obsolete'
+  /** Motif du dernier retour ou refus, tant que la compétence reste à corriger. */
+  review: { decision: 'returned' | 'refused'; reason: string } | null
   levels: CompetencyLevel[]
 }
 
@@ -22,10 +24,22 @@ export interface CompetencyInput {
   levels: { label: string; description: string }[]
 }
 
+/** Lot en attente de validation. */
+export interface CompetencySubmission {
+  id: string
+  submittedAt: string
+  submittedByName: string
+  count: number
+  mine: boolean
+  canDecide: boolean
+}
+
+export type SubmissionDecision = 'approved' | 'returned' | 'refused'
+
 export const COMPETENCY_CATEGORIES = ['Technique', 'Comportementale', 'Linguistique', 'Managériale']
 
 export const useCompetencyStore = defineStore('competencies', {
-  state: () => ({ items: [] as Competency[], loaded: false, loading: false }),
+  state: () => ({ items: [] as Competency[], submission: null as CompetencySubmission | null, loaded: false, loading: false }),
   getters: {
     // Categories proposees a la saisie : les usuelles puis celles deja saisies.
     categories: (state) => [...new Set([...COMPETENCY_CATEGORIES, ...state.items.map(c => c.category)])]
@@ -36,8 +50,12 @@ export const useCompetencyStore = defineStore('competencies', {
     async fetchAll() {
       this.loading = !this.loaded
       try {
-        const { data } = await api.get<Competency[]>('/competencies')
-        this.items = data
+        const [list, pending] = await Promise.all([
+          api.get<Competency[]>('/competencies'),
+          api.get<CompetencySubmission | ''>('/competencies/submission'),
+        ])
+        this.items = list.data
+        this.submission = pending.data || null
         this.loaded = true
       } finally {
         this.loading = false
@@ -60,6 +78,22 @@ export const useCompetencyStore = defineStore('competencies', {
     async remove(id: string) {
       await api.delete(`/competencies/${id}`)
       this.items = this.items.filter(c => c.id !== id)
+      return true
+    },
+    async submit() {
+      await api.post('/competencies/submission')
+      await this.fetchAll()
+      return true
+    },
+    async decide(id: string, decision: SubmissionDecision, reason: string) {
+      await api.post(`/competencies/submission/${id}/decision`, { decision, reason })
+      await this.fetchAll()
+      return true
+    },
+    async cancelSubmission(id: string) {
+      await api.delete(`/competencies/submission/${id}`)
+      await this.fetchAll()
+      return true
     },
   },
 })

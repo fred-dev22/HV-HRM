@@ -13,6 +13,8 @@ withDefaults(defineProps<{
   title: string
   /** Largeur max de la carte (classe Tailwind), ex: 'max-w-[560px]' */
   maxWidth?: string
+  /** Passe devant les autres modales (confirmation demandée depuis une modale). */
+  onTop?: boolean
 }>(), {
   maxWidth: 'max-w-[560px]',
 })
@@ -32,7 +34,8 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
   <Teleport to="body">
     <div
       v-if="open"
-      class="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[1000]"
+      class="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center"
+      :class="onTop ? 'z-[1100]' : 'z-[1000]'"
       @click.self="emit('close')"
     >
       <div
