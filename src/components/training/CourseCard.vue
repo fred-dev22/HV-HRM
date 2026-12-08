@@ -35,13 +35,13 @@ const currentIndex = computed(() => props.items.findIndex(c => c.id === currentI
 const hasPrev = computed(() => currentIndex.value > 0)
 const hasNext = computed(() => currentIndex.value >= 0 && currentIndex.value < props.items.length - 1)
 
-const sidebarItems = computed(() => props.items.map((c, i) => ({ no: String(i + 1), label: c.title })))
-const currentNo = computed(() => (currentIndex.value >= 0 ? String(currentIndex.value + 1) : null))
+const sidebarItems = computed(() => props.items.map((c) => ({ no: c.referenceCode, label: c.title })))
+const currentNo = computed(() => (props.items[currentIndex.value]?.referenceCode ?? null))
 
 function goPrev() { if (hasPrev.value) currentId.value = props.items[currentIndex.value - 1]!.id }
 function goNext() { if (hasNext.value) currentId.value = props.items[currentIndex.value + 1]!.id }
 function selectSidebar(no: string) {
-  const c = props.items[Number(no) - 1]
+  const c = props.items.find(x => x.referenceCode === no)
   if (c) currentId.value = c.id
 }
 

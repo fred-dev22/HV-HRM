@@ -66,15 +66,14 @@ const currentIndex = computed(() => props.items.findIndex(i => i.id === currentI
 const hasPrev = computed(() => currentIndex.value > 0)
 const hasNext = computed(() => currentIndex.value >= 0 && currentIndex.value < props.items.length - 1)
 
-// Numérotation par position (1, 2, 3…) : la seule numérotation stable
-// disponible ici, faute de référence métier sur l'entretien lui-même.
-const sidebarItems = computed(() => props.items.map((i, idx) => ({ no: String(idx + 1), label: i.candidateName })))
-const currentNo = computed(() => (currentIndex.value >= 0 ? String(currentIndex.value + 1) : null))
+// Code de référence de l'entretien dans la liste de gauche.
+const sidebarItems = computed(() => props.items.map((i) => ({ no: i.referenceCode, label: i.candidateName })))
+const currentNo = computed(() => (props.items[currentIndex.value]?.referenceCode ?? null))
 
 function goPrev() { if (hasPrev.value) currentId.value = props.items[currentIndex.value - 1]!.id }
 function goNext() { if (hasNext.value) currentId.value = props.items[currentIndex.value + 1]!.id }
 function selectSidebar(no: string) {
-  const i = props.items[Number(no) - 1]
+  const i = props.items.find(x => x.referenceCode === no)
   if (i) currentId.value = i.id
 }
 
