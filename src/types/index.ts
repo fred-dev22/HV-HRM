@@ -62,6 +62,16 @@ export interface LeaveChange {
   before?:      LeaveSnapshot
   after?:       LeaveSnapshot
 }
+// Demande d'un employe aux RH (modifier ou annuler son conge valide).
+export interface LeaveChangeRequest {
+  id:             string
+  kind:           'Modify' | 'Cancel'
+  message:        string
+  status:         'Pending' | 'Done' | 'Declined'
+  requesterName:  string
+  createdAt:      string
+  resolutionNote?: string
+}
 export interface LeaveSnapshot {
   start: string; startPeriod: string; end: string; endPeriod: string
   days: number; interimId: string | null; reason: string; status: string
@@ -99,6 +109,7 @@ export interface LeaveRequest {
   validationHistory?:   ValidationStep[]
   // Actions des RH apres validation (detail uniquement).
   changes?:             LeaveChange[]
+  changeRequests?:      LeaveChangeRequest[]
   // Renseigne dans "A valider" quand je vois la demande en tant qu'interimaire du validateur prevu.
   actingAsInterimOfName?: string
   // Solde insuffisant au moment de l'affichage — non bloquant (decision du

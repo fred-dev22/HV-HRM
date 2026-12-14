@@ -7,6 +7,7 @@
 import { ref, computed, watch } from 'vue'
 import { TriangleAlert, Paperclip, Upload, Download, Trash2 } from 'lucide-vue-next'
 import CardModalShell from '../shared/CardModalShell.vue'
+import ModalShell from '../ui/ModalShell.vue'
 import StatusPill from '../ui/StatusPill.vue'
 import UserAvatar from '../ui/UserAvatar.vue'
 import ValidationTimeline from '../ui/ValidationTimeline.vue'
@@ -78,17 +79,21 @@ const currentNo = computed(() => (current.value ? leaveNo(current.value) : null)
 // validation — seul le détail (GET /leave-requests/:id) l'inclut.
 const validationHistory = ref<LeaveRequest['validationHistory']>(undefined)
 const changes = ref<LeaveRequest['changes']>(undefined)
+const changeRequests = ref<LeaveRequest['changeRequests']>(undefined)
+const declineModal = ref<{ open: boolean; id: string; note: string; error: string }>({ open: false, id: '', note: '', error: '' })
 // Re-fetch aussi quand le statut de l'enregistrement courant change (ex :
 // approbation depuis cette même fiche, currentId inchangé) — sinon
 // l'historique reste figé sur son état d'ouverture jusqu'au rechargement.
 watch(() => [currentId.value, current.value?.status] as const, async ([id]) => {
   validationHistory.value = undefined
   changes.value = undefined
+  changeRequests.value = undefined
   if (!id) return
   try {
     const detail = await store.fetchOne(id)
     validationHistory.value = detail.validationHistory
     changes.value = detail.changes
+    changeRequests.value = detail.changeRequests
   } catch {
     // silencieux : l'historique est une amélioration, pas bloquant pour la fiche
   }
@@ -209,6 +214,17 @@ function onDaysChange() {
   f.endPeriod = r.endPeriod
 }
 function cancelEdit() { isEditMode.value = false }
+async function declineRequest() {
+  if (declineModal.value.note.trim().length < 3) { declineModal.value.error = 'Le motif est obligatoire'; return }
+  try {
+    await store.declineChangeRequest(currentId.value, declineModal.value.id, declineModal.value.note.trim())
+    declineModal.value.open = false
+    const detail = await store.fetchOne(currentId.value)
+    changeRequests.value = detail.changeRequests
+  } catch {
+    declineModal.value.error = store.error ?? 'Impossible de refuser cette demande'
+  }
+}
 
 // ── Avertissements en direct pendant l'edition (meme regle qu'AbsenceCreate.vue,
 // decision du 04/08 : solde/préavis/date passée restent non bloquants, le
@@ -521,6 +537,34 @@ async function deletePermanently() {
         <FormSection v-if="validationHistory?.length" title="Historique de validation">
           <ValidationTimeline :history="validationHistory" />
         </FormSection>
+
+        <!-- Demandes de l'employé aux RH (GDP, 11/12) -->
+        <FormSection v-if="changeRequests?.length" title="Demandes aux RH">
+          <ul class="space-y-2.5">
+            <li v-for="r in changeRequests" :key="r.id" class="text-[13px] border-l-2 pl-3" :class="r.status === 'Pending' ? 'border-info' : 'border-border'">
+              <div class="font-medium">
+                {{ r.kind === 'Cancel' ? 'Demande d’annulation' : 'Demande de modification' }}
+                <span class="font-normal text-muted-foreground">de {{ r.requesterName }} le {{ formatDate(r.createdAt.slice(0, 10)) }}</span>
+                <span class="ml-1.5 text-[11px] rounded-full px-2 py-0.5" :class="r.status === 'Pending' ? 'bg-info-bg text-info' : r.status === 'Done' ? 'bg-success-bg text-success' : 'bg-neutral-bg text-neutral'">
+                  {{ { Pending: 'En attente', Done: 'Traitée', Declined: 'Refusée' }[r.status] }}
+                </span>
+              </div>
+              <div>{{ r.message }}</div>
+              <div v-if="r.resolutionNote" class="text-muted-foreground">Réponse des RH : {{ r.resolutionNote }}</div>
+              <button v-if="r.status === 'Pending' && auth.hasPermission('CONGE_MODIFIER_VALIDE')" type="button" class="mt-1 text-xs text-danger underline cursor-pointer"
+                      @click="declineModal = { open: true, id: r.id, note: '', error: '' }">Ne pas donner suite</button>
+            </li>
+          </ul>
+        </FormSection>
+        <ModalShell :open="declineModal.open" title="Ne pas donner suite à la demande" max-width="max-w-[420px]" @close="declineModal.open = false">
+          <label :class="cls.fieldLabel">Motif communiqué à l'employé *</label>
+          <textarea v-model="declineModal.note" :class="cls.fieldTextarea" rows="3"></textarea>
+          <div v-if="declineModal.error" :class="cls.fieldError">{{ declineModal.error }}</div>
+          <template #footer>
+            <button :class="cls.btnPrimary" @click="declineRequest">Confirmer</button>
+            <button :class="cls.btnOutline" @click="declineModal.open = false">Fermer</button>
+          </template>
+        </ModalShell>
 
         <!-- Actions des RH après validation (GDP, 11/12) : qui, quand, pourquoi, avant et après -->
         <FormSection v-if="changes?.length" title="Modifications par les RH">

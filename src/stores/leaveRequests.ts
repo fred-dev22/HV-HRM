@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { api, getApiErrorMessage } from '../lib/api'
 import { withToast } from '../lib/withToast'
 import { useAttachmentStore } from './attachments'
-import type { LeaveRequest, LeaveRequestStatus, ValidationStep, LeaveChange, LeaveSnapshot } from '../types'
+import type { LeaveRequest, LeaveRequestStatus, ValidationStep, LeaveChange, LeaveChangeRequest, LeaveSnapshot } from '../types'
 
 // ── Backend <-> frontend mapping ────────────────────────────────
 interface BackendEmployeeRef { Id: string; FullName: string; EmployeeNumber?: string }
@@ -42,6 +42,7 @@ interface BackendLeaveRequest {
   createdByEmployee?: BackendEmployeeRef
   decisions?: BackendDecision[]
   history?: BackendLeaveHistory[]
+  changeRequests?: BackendChangeRequest[]
   ActingAsInterimOf?: BackendEmployeeRef | null
   InsufficientBalance?: boolean
 }
@@ -80,6 +81,16 @@ interface BackendLeaveHistory {
   actor?: { FullName: string }
 }
 
+interface BackendChangeRequest {
+  Id: string
+  Kind: LeaveChangeRequest['kind']
+  Message: string
+  Status: LeaveChangeRequest['status']
+  CreatedAt: string
+  ResolutionNote: string | null
+  requester?: { FullName: string }
+}
+
 function parseSnapshot(raw: string | null): LeaveSnapshot | undefined {
   if (!raw) return undefined
   try { return JSON.parse(raw) as LeaveSnapshot } catch { return undefined }
@@ -116,6 +127,11 @@ function mapLeaveRequest(raw: BackendLeaveRequest): LeaveRequest {
     actingAsInterimOfName: raw.ActingAsInterimOf?.FullName ?? undefined,
     validationHistory: raw.decisions ? raw.decisions.filter(d => d.Decision !== 'Cancelled').map(mapDecision) : undefined,
     insufficientBalance: raw.InsufficientBalance ?? false,
+    changeRequests: raw.changeRequests?.map(r => ({
+      id: r.Id, kind: r.Kind, message: r.Message, status: r.Status,
+      requesterName: r.requester?.FullName ?? '', createdAt: r.CreatedAt,
+      resolutionNote: r.ResolutionNote ?? undefined,
+    })),
     changes: raw.history?.map(h => ({
       id: h.Id, action: h.Action, reason: h.Reason, actorName: h.actor?.FullName ?? '',
       daysRestored: Number(h.DaysRestored), createdAt: h.CreatedAt,
@@ -661,6 +677,27 @@ export const useLeaveRequestStore = defineStore('leaveRequests', () => {
     }
   }
 
+  // L'employe demande aux RH de modifier ou d'annuler son conge valide.
+  async function requestChange(id: string, kind: 'Modify' | 'Cancel', message: string) {
+    error.value = null
+    try {
+      await api.post(`/leave-requests/${id}/change-request`, { Kind: kind, Message: message })
+    } catch (err) {
+      error.value = getApiErrorMessage(err, 'Impossible d’envoyer la demande')
+      throw err
+    }
+  }
+
+  async function declineChangeRequest(id: string, requestId: string, note: string) {
+    error.value = null
+    try {
+      await api.patch(`/leave-requests/${id}/change-request/${requestId}/decline`, { Note: note })
+    } catch (err) {
+      error.value = getApiErrorMessage(err, 'Impossible de refuser cette demande')
+      throw err
+    }
+  }
+
   async function hrModify(id: string, body: HrModifyBody) {
     error.value = null
     try {
@@ -710,7 +747,7 @@ export const useLeaveRequestStore = defineStore('leaveRequests', () => {
   return {
     mine, team, all, recentAll, recentMine, recentWindow, mineLoaded, allLoaded, teamLoaded, pendingForMe, validatedByMe, loading, error,
     pageItems, pageTotal, pagePending, pageLoading, fetchPage, refreshPage, releasePage,
-    hrCancel, hrModify,
+    hrCancel, hrModify, requestChange, declineChangeRequest,
     recentApproved, fetchRecentApproved, fetchRecent, ensureRecentMonth, fetchMine, fetchTeam, fetchAll, fetchPendingForMe, fetchValidatedByMe, fetchOne,
     create, submit, createAndSubmit, saveDraft, update, remove, deletePermanently,
     approve, reject, returnLeave, cancel, markDone, regularize,

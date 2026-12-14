@@ -11,9 +11,10 @@
  * demande), pas de logique de permission dupliquée côté client.
  */
 import { reactive } from 'vue'
-import { Undo2, Check, X, Send, CheckCheck, RotateCcw, Ban, Trash2 } from 'lucide-vue-next'
+import { Undo2, Check, X, Send, CheckCheck, RotateCcw, Ban, Trash2, MessageSquareWarning } from 'lucide-vue-next'
 import ModalShell from '../ui/ModalShell.vue'
 import AbsenceHrChange from './AbsenceHrChange.vue'
+import { useToastStore } from '../../stores/toast'
 import * as cls from '../../lib/formClasses'
 import { confirmDialog } from '../../lib/confirm'
 import { useLeaveRequestStore } from '../../stores/leaveRequests'
@@ -24,6 +25,7 @@ const props = defineProps<{ leave: LeaveRequest }>()
 const emit = defineEmits<{ deleted: [] }>()
 const store = useLeaveRequestStore()
 const auth  = useAuthStore()
+const toast = useToastStore()
 
 const btn = 'px-2.5 py-[5px] rounded text-xs font-medium cursor-pointer whitespace-nowrap inline-flex items-center gap-1 transition-colors'
 const approveCls = btn + ' bg-success-bg text-success hover:brightness-95'
@@ -74,6 +76,27 @@ async function remove() {
   if (await confirmDialog('Supprimer définitivement cette demande ? Cette action est irréversible.', { danger: true })) {
     await store.remove(props.leave.id)
     emit('deleted')
+  }
+}
+
+/* ── Demande aux RH (conge valide ou consomme) ─────────────────── */
+// Le demandeur n'a plus aucune action directe sur un conge valide (GDP, 11/12) :
+// il demande aux RH, qui sont prevenus et agissent depuis leur fiche.
+const askModal = reactive({ open: false, kind: 'Modify' as 'Modify' | 'Cancel', message: '', error: '', busy: false })
+const canAsk = () => isOwner() && ['Approved', 'Consumed'].includes(props.leave.status)
+function openAsk() { Object.assign(askModal, { open: true, kind: 'Modify', message: '', error: '', busy: false }) }
+async function confirmAsk() {
+  if (askModal.message.trim().length < 3) { askModal.error = 'Expliquez en quelques mots ce que vous souhaitez changer'; return }
+  askModal.busy = true
+  askModal.error = ''
+  try {
+    await store.requestChange(props.leave.id, askModal.kind, askModal.message.trim())
+    askModal.open = false
+    toast.success('Votre demande a été envoyée aux RH')
+  } catch {
+    askModal.error = store.error ?? 'Impossible d’envoyer la demande'
+  } finally {
+    askModal.busy = false
   }
 }
 
@@ -139,7 +162,7 @@ async function confirmReject() {
     <template v-else-if="isOwner() && leave.status === 'Done'">
       <button :class="approveCls" @click="regularize"><RotateCcw class="w-3.5 h-3.5" /> Régulariser</button>
     </template>
-    <span v-else-if="(!isOwner() || !CANCELLABLE.includes(leave.status)) && !(auth.hasPermission('CONGE_MODIFIER_VALIDE') && ['Approved', 'Consumed'].includes(leave.status))" class="text-xs text-muted-foreground italic">Aucune action disponible</span>
+    <span v-else-if="(!isOwner() || !CANCELLABLE.includes(leave.status)) && !canAsk() && !(auth.hasPermission('CONGE_MODIFIER_VALIDE') && ['Approved', 'Consumed'].includes(leave.status))" class="text-xs text-muted-foreground italic">Aucune action disponible</span>
 
     <button v-if="isOwner() && CANCELLABLE.includes(leave.status) && !canValidate()" :class="cancelCls" @click="cancel">
       <Ban class="w-3.5 h-3.5" /> Annuler
@@ -147,8 +170,27 @@ async function confirmReject() {
     <button v-if="isOwner() && leave.status === 'Draft'" :class="deleteCls" @click="remove">
       <Trash2 class="w-3.5 h-3.5" /> Supprimer
     </button>
+    <button v-if="canAsk()" :class="cancelCls" @click="openAsk"><MessageSquareWarning class="w-3.5 h-3.5" /> Demander une modification</button>
     <AbsenceHrChange :leave="leave" />
   </div>
+
+  <!-- Demande aux RH -->
+  <ModalShell :open="askModal.open" title="Demander une modification aux RH" max-width="max-w-[460px]" @close="askModal.open = false">
+    <div class="text-[13px] text-muted-foreground mb-3">
+      Ce congé est déjà validé : vous ne pouvez plus le changer vous-même. Les RH seront prévenus et s'en occuperont.
+    </div>
+    <div :class="cls.radioGroup + ' mb-3'">
+      <label :class="cls.radioItem"><input type="radio" v-model="askModal.kind" value="Modify" /><span>Modifier les dates</span></label>
+      <label :class="cls.radioItem"><input type="radio" v-model="askModal.kind" value="Cancel" /><span>Annuler le congé</span></label>
+    </div>
+    <label :class="cls.fieldLabel">Votre demande *</label>
+    <textarea v-model="askModal.message" :class="cls.fieldTextarea" rows="4" placeholder="Ex : je reprends le travail le 12, merci de raccourcir mon congé…"></textarea>
+    <div v-if="askModal.error" :class="cls.fieldError">{{ askModal.error }}</div>
+    <template #footer>
+      <button :class="cls.btnPrimary" :disabled="askModal.busy" @click="confirmAsk"><Send class="w-4 h-4" /> Envoyer aux RH</button>
+      <button :class="cls.btnOutline" @click="askModal.open = false">Fermer</button>
+    </template>
+  </ModalShell>
 
   <!-- Modale Approuver -->
   <ModalShell :open="approveModal.open" :title="`Approuver la demande de ${leave.employeeName}`" max-width="max-w-[420px]" @close="approveModal.open = false">
