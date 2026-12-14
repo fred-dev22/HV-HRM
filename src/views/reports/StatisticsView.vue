@@ -164,14 +164,14 @@ const totalEmployees = computed(() => employeeStore.employees.filter(e => e.stat
 const PENDING_STATUSES = new Set(['Pending', 'InApprovalN1', 'InApprovalN2', 'InApprovalN3', 'InApprovalN4'])
 
 const absenteeismRate = computed(() => {
-  const approved = leaveStore.all.filter(l => l.status === 'Approved').length
+  const approved = leaveStore.all.filter(l => l.status === 'Approved' || l.status === 'Consumed').length
   return ((approved / totalEmployees.value) * 100).toFixed(1)
 })
 
 const totalMissions  = computed(() => missionStore.all.length)
 const approvalRate   = computed(() => {
   const total    = leaveStore.all.length
-  const approved = leaveStore.all.filter(l => l.status === 'Approved').length
+  const approved = leaveStore.all.filter(l => l.status === 'Approved' || l.status === 'Consumed').length
   return total > 0 ? ((approved / total) * 100).toFixed(0) : '0'
 })
 
@@ -187,7 +187,7 @@ const absencesByType = computed(() => {
 
 const leaveStats = computed(() => [
   { label: 'En attente',  count: leaveStore.all.filter(l => PENDING_STATUSES.has(l.status)).length, color: 'var(--color-warning)' },
-  { label: 'Approuvées',  count: leaveStore.all.filter(l => l.status === 'Approved').length, color: 'var(--color-success)' },
+  { label: 'Approuvées',  count: leaveStore.all.filter(l => l.status === 'Approved' || l.status === 'Consumed').length, color: 'var(--color-success)' },
   { label: 'Refusées',    count: leaveStore.all.filter(l => l.status === 'Rejected').length, color: 'var(--color-danger)'  },
   { label: 'Brouillons',  count: leaveStore.all.filter(l => l.status === 'Draft').length,    color: 'var(--color-neutral)' },
 ])

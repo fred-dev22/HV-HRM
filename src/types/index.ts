@@ -38,7 +38,7 @@ export interface AuthUser {
 export type LeaveRequestStatus =
   | 'Draft' | 'Pending'
   | 'InApprovalN1' | 'InApprovalN2' | 'InApprovalN3' | 'InApprovalN4'
-  | 'Approved' | 'Rejected' | 'Returned' | 'Cancelled'
+  | 'Approved' | 'Consumed' | 'Rejected' | 'Returned' | 'Cancelled'
   | 'Registered' | 'Done' | 'Regularized'
 
 export interface ValidationStep {

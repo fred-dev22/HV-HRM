@@ -244,7 +244,7 @@ function nextMonth() {
 
 interface CalDay { n: number | null; cls: string; hasLeave: boolean; leaveColor?: string; hasHoliday: boolean; holidayName?: string }
 
-const MINE_APPROVED_LIKE = new Set(['Approved', 'Registered', 'Done', 'Regularized'])
+const MINE_APPROVED_LIKE = new Set(['Approved', 'Consumed', 'Registered', 'Done', 'Regularized'])
 const calDays = computed((): CalDay[] => {
   const y = calYear.value
   const m = calMonth.value

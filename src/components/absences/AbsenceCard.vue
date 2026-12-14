@@ -57,7 +57,7 @@ function leaveNo(l: LeaveRequest) { return l.referenceCode }
 // (leave-request.service.ts softDelete). InApprovalN2+ inclus : y arriver
 // implique qu'un validateur a deja approuve une etape (decision du 12/08).
 const APPROVED_LINEAGE: LeaveRequest['status'][] = [
-  'Approved', 'Registered', 'Done', 'Regularized', 'InApprovalN2', 'InApprovalN3', 'InApprovalN4',
+  'Approved', 'Consumed', 'Registered', 'Done', 'Regularized', 'InApprovalN2', 'InApprovalN3', 'InApprovalN4',
 ]
 
 // Retour client du 23/09 : plus d'avertissement de préavis nulle part,
