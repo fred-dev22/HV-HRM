@@ -53,7 +53,7 @@
                 </template>
 
                 <!-- Jour absent (congé approuvé ou déclaré) -->
-                <template v-else-if="day.isAbsence && ['Approved', 'Registered', 'Done', 'Regularized'].includes(day.absenceStatus ?? '')">
+                <template v-else-if="day.isAbsence && ['Approved', 'Consumed', 'Registered', 'Done', 'Regularized'].includes(day.absenceStatus ?? '')">
                   <div :class="bodyCentered">
                     <span
                       class="inline-block text-[11px] font-semibold rounded-md px-2 py-[3px] text-center break-words"
@@ -169,7 +169,7 @@ const today = new Date().toISOString().split('T')[0] ?? ''
 // du template) — utilisaient auparavant 'approved'/'pending' en minuscules,
 // qui ne correspondent a aucune valeur reelle de LeaveRequestStatus
 // (toujours PascalCase, ex: 'Approved'), rendant ces deux branches mortes.
-const APPROVED_LIKE_STATUSES = ['Approved', 'Registered', 'Done', 'Regularized']
+const APPROVED_LIKE_STATUSES = ['Approved', 'Consumed', 'Registered', 'Done', 'Regularized']
 const PENDING_LIKE_STATUSES  = ['Pending', 'InApprovalN1', 'InApprovalN2', 'InApprovalN3', 'InApprovalN4']
 
 function dayCardClass(day: DayPlanning): string {

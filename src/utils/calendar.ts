@@ -10,7 +10,7 @@ const DAY_KEYS: (keyof WorkingDays)[] = [
 // Draft/Rejected/Returned/Cancelled (jamais confirmes ou plus d'actualite).
 const VISIBLE_ON_PLANNING: LeaveRequestStatus[] = [
   'Pending', 'InApprovalN1', 'InApprovalN2', 'InApprovalN3', 'InApprovalN4',
-  'Approved', 'Registered', 'Done', 'Regularized',
+  'Approved', 'Consumed', 'Registered', 'Done', 'Regularized',
 ]
 
 function parseLocal(dateStr: string): Date {

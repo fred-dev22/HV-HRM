@@ -160,7 +160,7 @@ const sortFieldMap: Record<string, keyof LeaveRequest> = { beneficiary: 'employe
 
 const filtered = computed(() => {
   let rows = store.mine.filter(l => {
-    if (activeScope.value === 'pending' ? !PENDING_STATUSES.has(l.status) : (activeScope.value && l.status !== activeScope.value)) return false
+    if (activeScope.value === 'pending' ? !PENDING_STATUSES.has(l.status) : (activeScope.value && l.status !== activeScope.value && !(activeScope.value === 'Approved' && l.status === 'Consumed'))) return false
     if (searchQuery.value) {
       const q = searchQuery.value.toLowerCase()
       if (!l.leaveTypeName.toLowerCase().includes(q) && !l.employeeName.toLowerCase().includes(q)) return false
