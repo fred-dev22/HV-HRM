@@ -113,6 +113,9 @@
         <SidebarSection :label="t('nav.competencies')">
           <SidebarItem :icon="Library" :label="t('sidebar.competency_catalog')" :to="{ name: 'hr-competencies' }" />
           <SidebarItem :icon="ListChecks" :label="t('sidebar.competency_requirements')" :to="{ name: 'hr-competency-requirements' }" />
+          <SidebarItem :icon="CalendarDays" :label="t('sidebar.competency_campaigns')" :to="{ name: 'hr-competency-campaigns' }" />
+          <SidebarItem :icon="Users" :label="t('sidebar.competency_profiles')" :to="{ name: 'hr-competency-profiles' }" />
+          <SidebarItem :icon="Star" :label="t('sidebar.my_competencies')" :to="{ name: 'hr-competency-me' }" />
         </SidebarSection>
       </template>
 
@@ -187,7 +190,8 @@
       <!-- Visibilite d'une candidature interne (mobilite) proposee par un
            recruteur, voir JobOfferCard.vue — sans cette section, l'employe
            concerne n'en avait jamais connaissance. -->
-      <SidebarSection v-if="RECRUITMENT_MODULE_ENABLED || FORMATION_MODULE_ENABLED" :label="t('sidebar.career_training')">
+      <SidebarSection v-if="RECRUITMENT_MODULE_ENABLED || FORMATION_MODULE_ENABLED || COMPETENCY_MODULE_ENABLED" :label="t('sidebar.career_training')">
+        <SidebarItem v-if="COMPETENCY_MODULE_ENABLED" :icon="Star" :label="t('sidebar.my_competencies')" :to="{ name: 'employee-competencies' }" :badge="unreadFor('/employee/competencies')" />
         <SidebarItem v-if="RECRUITMENT_MODULE_ENABLED" :icon="Briefcase" :label="t('sidebar.my_internal_applications')" :to="{ name: 'employee-internal-applications' }" :badge="unreadFor('/employee/internal-applications')" />
         <SidebarItem v-if="FORMATION_MODULE_ENABLED" :icon="GraduationCap" :label="t('sidebar.launched_trainings')" :to="{ name: 'employee-training' }" :badge="unreadFor('/employee/training')" />
       </SidebarSection>
@@ -234,7 +238,7 @@ import { useMissionStore } from '../stores/missions'
 import { useExpenseStore } from '../stores/expenses'
 import { useHrModules } from '../composables/useHrModules'
 import SkeletonLoader from './ui/SkeletonLoader.vue'
-import { MISSIONS_EXPENSES_ENABLED, RECRUITMENT_MODULE_ENABLED, FORMATION_MODULE_ENABLED, JOB_DISTRIBUTION_UI_ENABLED, DEADLINES_MODULE_ENABLED, TIME_MODULE_ENABLED } from '../config/features'
+import { COMPETENCY_MODULE_ENABLED, MISSIONS_EXPENSES_ENABLED, RECRUITMENT_MODULE_ENABLED, FORMATION_MODULE_ENABLED, JOB_DISTRIBUTION_UI_ENABLED, DEADLINES_MODULE_ENABLED, TIME_MODULE_ENABLED } from '../config/features'
 
 const { t }        = useI18n()
 const route        = useRoute()

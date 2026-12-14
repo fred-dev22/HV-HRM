@@ -6,7 +6,7 @@ import { useToastStore } from './toast'
 
 // Voir Attachment.EntityType (backend schema.prisma) — liste fermee des
 // entites pouvant porter des pieces jointes.
-export type AttachmentEntityType = 'LeaveRequest' | 'MissionOrder' | 'ExpenseReport' | 'ExpenseLine'
+export type AttachmentEntityType = 'LeaveRequest' | 'MissionOrder' | 'ExpenseReport' | 'ExpenseLine' | 'EmployeeAchievement'
 
 // Limite du serveur (POST /attachments) : verifiee avant l'envoi pour afficher
 // un message en francais plutot que la reponse brute de multer.
