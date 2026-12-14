@@ -52,6 +52,23 @@ export interface ValidationStep {
   onBehalfOfName?: string
 }
 
+// Action des RH sur un conge deja valide ou consomme (annulation, raccourcissement,
+// modification) — GDP, 11/12. before/after : etat avant et apres.
+export interface LeaveChange {
+  id:           string
+  action:       'Cancelled' | 'Shortened' | 'Modified' | 'Revalidation'
+  reason:       string
+  actorName:    string
+  daysRestored: number
+  createdAt:    string
+  before?:      LeaveSnapshot
+  after?:       LeaveSnapshot
+}
+export interface LeaveSnapshot {
+  start: string; startPeriod: string; end: string; endPeriod: string
+  days: number; interimId: string | null; reason: string; status: string
+}
+
 export interface LeaveRequest {
   id:                   string
   referenceCode:        string
@@ -82,6 +99,8 @@ export interface LeaveRequest {
   createdAt:            string
   modifiedAt?:          string | null
   validationHistory?:   ValidationStep[]
+  // Actions des RH apres validation (detail uniquement).
+  changes?:             LeaveChange[]
   // Renseigne dans "A valider" quand je vois la demande en tant qu'interimaire du validateur prevu.
   actingAsInterimOfName?: string
   // Solde insuffisant au moment de l'affichage — non bloquant (decision du

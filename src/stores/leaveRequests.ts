@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { api, getApiErrorMessage } from '../lib/api'
 import { withToast } from '../lib/withToast'
 import { useAttachmentStore } from './attachments'
-import type { LeaveRequest, LeaveRequestStatus, ValidationStep } from '../types'
+import type { LeaveRequest, LeaveRequestStatus, ValidationStep, LeaveChange, LeaveSnapshot } from '../types'
 
 // ── Backend <-> frontend mapping ────────────────────────────────
 interface BackendEmployeeRef { Id: string; FullName: string; EmployeeNumber?: string }
@@ -41,6 +41,7 @@ interface BackendLeaveRequest {
   interimEmployee?: BackendEmployeeRef
   createdByEmployee?: BackendEmployeeRef
   decisions?: BackendDecision[]
+  history?: BackendLeaveHistory[]
   ActingAsInterimOf?: BackendEmployeeRef | null
   InsufficientBalance?: boolean
 }
@@ -66,6 +67,22 @@ function mapDecision(d: BackendDecision): ValidationStep {
     comment: d.Comment ?? undefined,
     onBehalfOfName: d.OnBehalfOf?.FullName ?? undefined,
   }
+}
+
+interface BackendLeaveHistory {
+  Id: string
+  Action: LeaveChange['action']
+  Reason: string
+  Before: string | null
+  After: string | null
+  DaysRestored: string | number
+  CreatedAt: string
+  actor?: { FullName: string }
+}
+
+function parseSnapshot(raw: string | null): LeaveSnapshot | undefined {
+  if (!raw) return undefined
+  try { return JSON.parse(raw) as LeaveSnapshot } catch { return undefined }
 }
 
 function mapLeaveRequest(raw: BackendLeaveRequest): LeaveRequest {
@@ -99,6 +116,11 @@ function mapLeaveRequest(raw: BackendLeaveRequest): LeaveRequest {
     actingAsInterimOfName: raw.ActingAsInterimOf?.FullName ?? undefined,
     validationHistory: raw.decisions ? raw.decisions.filter(d => d.Decision !== 'Cancelled').map(mapDecision) : undefined,
     insufficientBalance: raw.InsufficientBalance ?? false,
+    changes: raw.history?.map(h => ({
+      id: h.Id, action: h.Action, reason: h.Reason, actorName: h.actor?.FullName ?? '',
+      daysRestored: Number(h.DaysRestored), createdAt: h.CreatedAt,
+      before: parseSnapshot(h.Before), after: parseSnapshot(h.After),
+    })),
   }
 }
 
@@ -126,6 +148,22 @@ function toBackendCreatePayload(p: CreateLeaveRequestPayload) {
     Reason: p.reason,
     InterimEmployeeId: p.interimEmployeeId,
   }
+}
+
+export interface HrCancelPreview {
+  action: 'Cancelled' | 'Shortened'
+  totalDays: number; keptDays: number; restoredDays: number
+  effectiveFrom: string; newEndDate: string | null
+  balanceBefore: number; balanceAfter: number
+}
+export interface HrModifyBody {
+  Motif?: string; StartDate?: string; StartPeriod?: string; EndDate?: string; EndPeriod?: string
+  Reason?: string; InterimEmployeeId?: string; Preview?: boolean
+}
+export interface HrModifyPreview {
+  action: 'Modified' | 'Revalidation'; needsRevalidation: boolean
+  oldDays: number; newDays: number
+  balanceBefore: number; balanceAfter: number; balanceAfterApproval: number
 }
 
 export interface LeavePageParams {
@@ -607,6 +645,36 @@ export const useLeaveRequestStore = defineStore('leaveRequests', () => {
     }, () => error.value ?? 'Impossible d’annuler cette demande')
   }
 
+  // Conge deja valide ou consomme : action des RH (droit CONGE_MODIFIER_VALIDE).
+  // preview=true : calcule l'effet sur le solde sans rien changer.
+  async function hrCancel(id: string, body: { Motif?: string; EffectiveFrom?: string; Preview?: boolean }) {
+    error.value = null
+    try {
+      const { data } = await api.post(`/leave-requests/${id}/hr-cancel`, body)
+      if (body.Preview) return data as HrCancelPreview
+      const mapped = mapLeaveRequest(data as BackendLeaveRequest)
+      replaceEverywhere(mapped)
+      return mapped
+    } catch (err) {
+      error.value = getApiErrorMessage(err, 'Impossible d’annuler ce congé')
+      throw err
+    }
+  }
+
+  async function hrModify(id: string, body: HrModifyBody) {
+    error.value = null
+    try {
+      const { data } = await api.post(`/leave-requests/${id}/hr-modify`, body)
+      if (body.Preview) return data as HrModifyPreview
+      const mapped = mapLeaveRequest(data as BackendLeaveRequest)
+      replaceEverywhere(mapped)
+      return mapped
+    } catch (err) {
+      error.value = getApiErrorMessage(err, 'Impossible de modifier ce congé')
+      throw err
+    }
+  }
+
   async function markDone(id: string) {
     error.value = null
     try {
@@ -642,6 +710,7 @@ export const useLeaveRequestStore = defineStore('leaveRequests', () => {
   return {
     mine, team, all, recentAll, recentMine, recentWindow, mineLoaded, allLoaded, teamLoaded, pendingForMe, validatedByMe, loading, error,
     pageItems, pageTotal, pagePending, pageLoading, fetchPage, refreshPage, releasePage,
+    hrCancel, hrModify,
     recentApproved, fetchRecentApproved, fetchRecent, ensureRecentMonth, fetchMine, fetchTeam, fetchAll, fetchPendingForMe, fetchValidatedByMe, fetchOne,
     create, submit, createAndSubmit, saveDraft, update, remove, deletePermanently,
     approve, reject, returnLeave, cancel, markDone, regularize,

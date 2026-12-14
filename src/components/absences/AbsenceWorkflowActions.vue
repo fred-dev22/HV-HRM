@@ -13,6 +13,7 @@
 import { reactive } from 'vue'
 import { Undo2, Check, X, Send, CheckCheck, RotateCcw, Ban, Trash2 } from 'lucide-vue-next'
 import ModalShell from '../ui/ModalShell.vue'
+import AbsenceHrChange from './AbsenceHrChange.vue'
 import * as cls from '../../lib/formClasses'
 import { confirmDialog } from '../../lib/confirm'
 import { useLeaveRequestStore } from '../../stores/leaveRequests'
@@ -138,7 +139,7 @@ async function confirmReject() {
     <template v-else-if="isOwner() && leave.status === 'Done'">
       <button :class="approveCls" @click="regularize"><RotateCcw class="w-3.5 h-3.5" /> Régulariser</button>
     </template>
-    <span v-else-if="!isOwner() || !CANCELLABLE.includes(leave.status)" class="text-xs text-muted-foreground italic">Aucune action disponible</span>
+    <span v-else-if="(!isOwner() || !CANCELLABLE.includes(leave.status)) && !(auth.hasPermission('CONGE_MODIFIER_VALIDE') && ['Approved', 'Consumed'].includes(leave.status))" class="text-xs text-muted-foreground italic">Aucune action disponible</span>
 
     <button v-if="isOwner() && CANCELLABLE.includes(leave.status) && !canValidate()" :class="cancelCls" @click="cancel">
       <Ban class="w-3.5 h-3.5" /> Annuler
@@ -146,6 +147,7 @@ async function confirmReject() {
     <button v-if="isOwner() && leave.status === 'Draft'" :class="deleteCls" @click="remove">
       <Trash2 class="w-3.5 h-3.5" /> Supprimer
     </button>
+    <AbsenceHrChange :leave="leave" />
   </div>
 
   <!-- Modale Approuver -->
