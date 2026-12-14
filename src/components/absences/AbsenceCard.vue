@@ -77,15 +77,18 @@ const currentNo = computed(() => (current.value ? leaveNo(current.value) : null)
 // La liste passée en prop (mine/team/all) ne porte pas l'historique de
 // validation — seul le détail (GET /leave-requests/:id) l'inclut.
 const validationHistory = ref<LeaveRequest['validationHistory']>(undefined)
+const changes = ref<LeaveRequest['changes']>(undefined)
 // Re-fetch aussi quand le statut de l'enregistrement courant change (ex :
 // approbation depuis cette même fiche, currentId inchangé) — sinon
 // l'historique reste figé sur son état d'ouverture jusqu'au rechargement.
 watch(() => [currentId.value, current.value?.status] as const, async ([id]) => {
   validationHistory.value = undefined
+  changes.value = undefined
   if (!id) return
   try {
     const detail = await store.fetchOne(id)
     validationHistory.value = detail.validationHistory
+    changes.value = detail.changes
   } catch {
     // silencieux : l'historique est une amélioration, pas bloquant pour la fiche
   }
@@ -517,6 +520,24 @@ async function deletePermanently() {
         <!-- Historique de validation -->
         <FormSection v-if="validationHistory?.length" title="Historique de validation">
           <ValidationTimeline :history="validationHistory" />
+        </FormSection>
+
+        <!-- Actions des RH après validation (GDP, 11/12) : qui, quand, pourquoi, avant et après -->
+        <FormSection v-if="changes?.length" title="Modifications par les RH">
+          <ul class="space-y-2.5">
+            <li v-for="c in changes" :key="c.id" class="text-[13px] border-l-2 border-warning pl-3">
+              <div class="font-medium">
+                {{ { Cancelled: 'Congé annulé', Shortened: 'Congé raccourci', Modified: 'Congé modifié', Revalidation: 'Dates modifiées, renvoi en validation' }[c.action] }}
+                <span class="font-normal text-muted-foreground">par {{ c.actorName }} le {{ formatDate(c.createdAt.slice(0, 10)) }}</span>
+              </div>
+              <div v-if="c.before && c.after && (c.before.start !== c.after.start || c.before.end !== c.after.end || c.before.days !== c.after.days)" class="text-muted-foreground">
+                Avant : {{ formatDate(c.before.start) }} au {{ formatDate(c.before.end) }} ({{ c.before.days }} j).
+                Après : {{ formatDate(c.after.start) }} au {{ formatDate(c.after.end) }} ({{ c.after.days }} j).
+              </div>
+              <div v-if="c.daysRestored > 0" class="text-muted-foreground">{{ c.daysRestored }} jour(s) rendu(s) au solde.</div>
+              <div>Motif : {{ c.reason }}</div>
+            </li>
+          </ul>
         </FormSection>
 
         <!-- Suppression définitive — jamais possible une fois approuvée
