@@ -83,7 +83,9 @@ async function remove() {
 // Le demandeur n'a plus aucune action directe sur un conge valide (GDP, 11/12) :
 // il demande aux RH, qui sont prevenus et agissent depuis leur fiche.
 const askModal = reactive({ open: false, kind: 'Modify' as 'Modify' | 'Cancel', message: '', error: '', busy: false })
-const canAsk = () => isOwner() && ['Approved', 'Consumed'].includes(props.leave.status)
+// Un RH qui detient le droit de modifier ou annuler un conge valide le fait lui-meme :
+// pas de demande a se faire a soi-meme.
+const canAsk = () => isOwner() && ['Approved', 'Consumed'].includes(props.leave.status) && !auth.hasPermission('CONGE_MODIFIER_VALIDE')
 function openAsk() { Object.assign(askModal, { open: true, kind: 'Modify', message: '', error: '', busy: false }) }
 async function confirmAsk() {
   if (askModal.message.trim().length < 3) { askModal.error = 'Expliquez en quelques mots ce que vous souhaitez changer'; return }
