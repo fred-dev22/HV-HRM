@@ -138,8 +138,8 @@ async function confirmModify() {
 
 <template>
   <template v-if="allowed">
-    <button :class="btn + ' bg-info-bg text-info hover:brightness-95'" @click="openModify"><Pencil class="w-3.5 h-3.5" /> Modifier (RH)</button>
-    <button :class="btn + ' bg-danger-bg text-danger hover:brightness-95'" @click="openCancel"><Ban class="w-3.5 h-3.5" /> Annuler (RH)</button>
+    <button :class="btn + ' bg-info-bg text-info hover:brightness-95'" @click="openModify"><Pencil class="w-3.5 h-3.5" /> Modifier</button>
+    <button :class="btn + ' bg-danger-bg text-danger hover:brightness-95'" @click="openCancel"><Ban class="w-3.5 h-3.5" /> Annuler</button>
   </template>
 
   <!-- Annulation par les RH -->

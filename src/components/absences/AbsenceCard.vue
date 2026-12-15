@@ -14,6 +14,8 @@ import ValidationTimeline from '../ui/ValidationTimeline.vue'
 import FormSection from '../ui/form-field/FormSection.vue'
 import SearchableDropdown from '../ui/SearchableDropdown.vue'
 import AbsenceWorkflowActions from './AbsenceWorkflowActions.vue'
+import LeaveHrChanges from './LeaveHrChanges.vue'
+import LeaveRequestsToHr from './LeaveRequestsToHr.vue'
 import * as cls from '../../lib/formClasses'
 import { formatDate } from '../../lib/date'
 import { useLeaveRequestStore } from '../../stores/leaveRequests'
@@ -540,21 +542,8 @@ async function deletePermanently() {
 
         <!-- Demandes de l'employé aux RH (GDP, 11/12) -->
         <FormSection v-if="changeRequests?.length" title="Demandes aux RH">
-          <ul class="space-y-2.5">
-            <li v-for="r in changeRequests" :key="r.id" class="text-[13px] border-l-2 pl-3" :class="r.status === 'Pending' ? 'border-info' : 'border-border'">
-              <div class="font-medium">
-                {{ r.kind === 'Cancel' ? 'Demande d’annulation' : 'Demande de modification' }}
-                <span class="font-normal text-muted-foreground">de {{ r.requesterName }} le {{ formatDate(r.createdAt.slice(0, 10)) }}</span>
-                <span class="ml-1.5 text-[11px] rounded-full px-2 py-0.5" :class="r.status === 'Pending' ? 'bg-info-bg text-info' : r.status === 'Done' ? 'bg-success-bg text-success' : 'bg-neutral-bg text-neutral'">
-                  {{ { Pending: 'En attente', Done: 'Traitée', Declined: 'Refusée' }[r.status] }}
-                </span>
-              </div>
-              <div>{{ r.message }}</div>
-              <div v-if="r.resolutionNote" class="text-muted-foreground">Réponse des RH : {{ r.resolutionNote }}</div>
-              <button v-if="r.status === 'Pending' && auth.hasPermission('CONGE_MODIFIER_VALIDE')" type="button" class="mt-1 text-xs text-danger underline cursor-pointer"
-                      @click="declineModal = { open: true, id: r.id, note: '', error: '' }">Ne pas donner suite</button>
-            </li>
-          </ul>
+          <LeaveRequestsToHr :requests="changeRequests" :can-decline="auth.hasPermission('CONGE_MODIFIER_VALIDE')"
+                             @decline="(id: string) => declineModal = { open: true, id, note: '', error: '' }" />
         </FormSection>
         <ModalShell :open="declineModal.open" title="Ne pas donner suite à la demande" max-width="max-w-[420px]" @close="declineModal.open = false">
           <label :class="cls.fieldLabel">Motif communiqué à l'employé *</label>
@@ -568,20 +557,7 @@ async function deletePermanently() {
 
         <!-- Actions des RH après validation (GDP, 11/12) : qui, quand, pourquoi, avant et après -->
         <FormSection v-if="changes?.length" title="Modifications par les RH">
-          <ul class="space-y-2.5">
-            <li v-for="c in changes" :key="c.id" class="text-[13px] border-l-2 border-warning pl-3">
-              <div class="font-medium">
-                {{ { Cancelled: 'Congé annulé', Shortened: 'Congé raccourci', Modified: 'Congé modifié', Revalidation: 'Dates modifiées, renvoi en validation' }[c.action] }}
-                <span class="font-normal text-muted-foreground">par {{ c.actorName }} le {{ formatDate(c.createdAt.slice(0, 10)) }}</span>
-              </div>
-              <div v-if="c.before && c.after && (c.before.start !== c.after.start || c.before.end !== c.after.end || c.before.days !== c.after.days)" class="text-muted-foreground">
-                Avant : {{ formatDate(c.before.start) }} au {{ formatDate(c.before.end) }} ({{ c.before.days }} j).
-                Après : {{ formatDate(c.after.start) }} au {{ formatDate(c.after.end) }} ({{ c.after.days }} j).
-              </div>
-              <div v-if="c.daysRestored > 0" class="text-muted-foreground">{{ c.daysRestored }} jour(s) rendu(s) au solde.</div>
-              <div>Motif : {{ c.reason }}</div>
-            </li>
-          </ul>
+          <LeaveHrChanges :changes="changes" />
         </FormSection>
 
         <!-- Suppression définitive — jamais possible une fois approuvée
